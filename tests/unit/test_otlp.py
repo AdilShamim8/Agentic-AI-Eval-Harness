@@ -1,13 +1,17 @@
 """OTLP exporter (roadmap M7) — tests.
 
 Self-contained (INC-11's lesson): fake transport via monkeypatched
-``urlopen``, no real network, no collector required.
+``urlopen`` for failure paths, plus ONE real loopback round-trip (a stdlib
+HTTP receiver on 127.0.0.1 gets the actual POST — same pattern as the web
+server tests) so the transport itself is verified, not just its doubles.
 """
 
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from agent_eval_harness.observability.otlp import (
     OtlpExporter,
@@ -147,3 +151,39 @@ def test_cli_otlp_dry_run(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     doc = json.loads(out[: out.rindex("}") + 1])
     assert len(_spans(doc)) == 3
+
+
+def test_otlp_export_round_trip_to_real_receiver():
+    """The transport itself, no doubles: a real stdlib HTTP receiver on the
+    loopback gets the actual POST — correct path, content type, and a valid
+    OTLP/JSON body with all three spans. (Loopback binding follows the web
+    server tests' precedent; no agent-phase guard is installed in tests.)"""
+    received: dict = {}
+
+    class _Receiver(BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            received["body"] = self.rfile.read(length)
+            received["content_type"] = self.headers.get("Content-Type")
+            received["path"] = self.path
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), _Receiver)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        result = OtlpExporter(f"http://127.0.0.1:{server.server_address[1]}/v1/traces").export(
+            _events(), "run-rt"
+        )
+    finally:
+        server.shutdown()
+    assert result["ok"] and result["http_status"] == 200 and result["spans"] == 3
+    assert received["path"] == "/v1/traces"
+    assert received["content_type"] == "application/json"
+    doc = json.loads(received["body"])
+    assert len(_spans(doc)) == 3
+    assert all(0 <= s["startTimeUnixNano"] <= 2_000_000_000_000_000_000 for s in _spans(doc))
