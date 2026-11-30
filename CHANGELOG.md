@@ -56,6 +56,21 @@ every item ships with tests and lands as its own commit series.
 - Interview kit (`docs/career/`): STAR stories from the incident log, a
   question bank where every answer cites its artifact, and a
   2-minute/5-minute/whiteboard deep-dive walkthrough.
+- Documentation series: a benchmark card per benchmark
+  (`docs/benchmarks/`), generated-from-source references
+  (`docs/references/` — gates, evaluators, events, failure classes,
+  exit codes, env vars, make targets, the claims registry), the
+  adapter protocol guide (`docs/adapters/`), concepts 15-20
+  (baseline governance, lineage, statistics, process isolation,
+  OTLP export, interview selection), a runnable pytest-bridge
+  example (`examples/`), CONTRIBUTING, PR/issue templates,
+  CODEOWNERS, and dependabot (proposals only — no auto-merge).
+- Guard tests: README/QUICKSTART docs-behind-code checks, three-way
+  test-count sync (README == claims pin == collected), concept-count
+  sync, benchmark-card coverage, community-file presence.
+- `make claims`, `agent-eval lineage --fail-on-orphans`.
+- Fixed: QUICKSTART documented a `run --baseline` flag that never
+  existed — now the real governance flow (`baseline save --run`).
 
 ### Fixed
 - Windows CI: the lineage empty-dirs test asserted native `str(tmp_path)`
