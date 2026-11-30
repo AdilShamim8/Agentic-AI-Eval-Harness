@@ -187,3 +187,37 @@ def test_otlp_export_round_trip_to_real_receiver():
     doc = json.loads(received["body"])
     assert len(_spans(doc)) == 3
     assert all(0 <= s["startTimeUnixNano"] <= 2_000_000_000_000_000_000 for s in _spans(doc))
+
+
+def test_otlp_converter_survives_malformed_events():
+    """A corrupt events log must not crash the export: non-dict payloads,
+    missing ts/kind/case_id fields, and non-string kinds all degrade to
+    valid OTLP spans (the operator still gets their data out)."""
+    events = [
+        {"ts": 1700000000.1, "kind": "e", "case_id": "c1", "payload": ["a", "b"]},
+        {"ts": 1700000000.2, "kind": "e", "case_id": "c2"},  # no payload key
+        {"kind": "e"},  # no ts, no case_id
+        {"ts": "not-a-number", "kind": 7, "case_id": "c3", "payload": {}},
+        {"ts": 1700000000.3, "case_id": "c4", "payload": {"k": "v"}},  # no kind
+    ]
+    doc = events_to_otlp(events, "run-bad")
+    spans = _spans(doc)
+    assert len(spans) == 5
+    assert {s["name"] for s in spans} == {
+        "e",
+        "event",
+        "7",
+    }  # missing kind -> "event"; non-string -> str()
+    # the non-dict payload is carried as a single stringified attribute
+    c1 = next(s for s in spans if _attr_value(s, "case_id") == "c1")
+    assert _attr_value(c1, "payload") == "['a', 'b']"
+    # missing ts degrades to epoch 0, never crashes
+    no_ts = next(s for s in spans if not _attr_value(s, "case_id"))
+    assert no_ts["startTimeUnixNano"] == 0
+
+
+def test_cli_otlp_missing_events_file_exits_2(tmp_path, capsys, monkeypatch):
+    from agent_eval_harness.cli.app import main
+
+    assert main(["otlp", "no-such-run", "--dry-run", "--runs", str(tmp_path)]) == 2
+    assert "events log not found" in capsys.readouterr().err

@@ -68,7 +68,10 @@ def events_to_otlp(events: list[dict[str, Any]], run_id: str) -> dict[str, Any]:
     for e in events:
         case_id = str(e.get("case_id") or "")
         kind = str(e.get("kind") or "event")
-        ts = float(e.get("ts") or 0.0)
+        try:
+            ts = float(e.get("ts") or 0.0)
+        except (TypeError, ValueError):
+            ts = 0.0  # malformed timestamps degrade to epoch 0, never crash
         trace_id = _hex_hash(run_id, case_id)[:32]
         span_id = _hex_hash(run_id, case_id, kind, str(ts))[:16]
         raw_payload = e.get("payload") or {}
