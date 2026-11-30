@@ -86,9 +86,13 @@ def test_lineage_surfaces_corrupt_files_without_stopping(tmp_path):
 
 def test_lineage_empty_dirs_degrade_cleanly(tmp_path):
     idx = build_lineage_index(str(tmp_path / "none"), str(tmp_path / "none2"))
+    # runs_dir/baselines_dir are POSIX-normalized by design (forward slashes,
+    # no backslashes — the repo's machine-readable-path convention, see
+    # test_env_paths); compare against the normalized form so the assertion
+    # holds on Windows too, where str(tmp_path) uses backslashes.
     assert idx == {
-        "runs_dir": str(tmp_path / "none"),
-        "baselines_dir": str(tmp_path / "none2"),
+        "runs_dir": str(tmp_path / "none").replace("\\", "/"),
+        "baselines_dir": str(tmp_path / "none2").replace("\\", "/"),
         "baselines": [],
         "runs": [],
         "links": [],
