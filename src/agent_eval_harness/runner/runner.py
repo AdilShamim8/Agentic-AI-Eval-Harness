@@ -478,8 +478,21 @@ class BenchmarkRunner:
         return path
 
 
-def save_baseline(record: RunRecord, name: str, notes: str = "", out_dir: str | None = None) -> str:
-    """Persist a run record as a named baseline for regression checking."""
+def save_baseline(
+    record: RunRecord,
+    name: str,
+    notes: str = "",
+    out_dir: str | None = None,
+    author: str = "",
+) -> str:
+    """Persist a run record as a named baseline for regression checking.
+
+    ``author`` records who promoted this run to a baseline (governance, roadmap
+    M2): the immutable half of the signature is ``run_id`` — a hash of the
+    manifest inputs binding the metrics to the exact experiment; ``author`` is
+    the accountable human. Resolved by the CLI from ``--author`` or
+    ``AEH_BASELINE_AUTHOR``; empty on legacy callers.
+    """
     out_dir = out_dir or default_baselines_dir()
     os.makedirs(out_dir, exist_ok=True)
     clean_name = name[:-5] if name.endswith(".json") else name
@@ -497,6 +510,7 @@ def save_baseline(record: RunRecord, name: str, notes: str = "", out_dir: str | 
         metrics=metrics,
         versions=dict(record.versions),
         notes=notes,
+        author=author,
     )
     path = os.path.join(out_dir, f"{clean_name}.json")
     with open(path, "w", encoding="utf-8") as fh:

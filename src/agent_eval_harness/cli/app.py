@@ -266,6 +266,85 @@ def _resolve_dataset(path: str) -> str:
     return path
 
 
+def cmd_baseline(args) -> int:
+    """Baseline governance (roadmap M2): list / show / save / diff baselines."""
+    from agent_eval_harness.regression.governance import diff_baselines, list_baselines
+
+    baselines_dir = args.baselines or default_baselines_dir()
+    if args.action == "list":
+        rows = []
+        for b in list_baselines(baselines_dir):
+            if "error" in b:
+                rows.append([b["name"], "ERROR", "", "", "", b["error"]])
+                continue
+            rate = b["pass_rate"]
+            rows.append(
+                [
+                    b["name"],
+                    b["benchmark"],
+                    b["run_id"][:12],
+                    b["author"],
+                    str(b["cases"] if b["cases"] is not None else "?"),
+                    f"{rate:.1%}" if rate is not None else "?",
+                    b["created_at"][:10],
+                ]
+            )
+        _print_table(
+            "Baselines",
+            ["Name", "Benchmark", "Run", "Author", "Cases", "Pass rate", "Created"],
+            rows,
+        )
+        if not rows:
+            _err(f"[yellow]no baselines found in {baselines_dir}[/yellow]")
+        return 0
+    if args.action == "show":
+        base = load_baseline(args.name, baselines_dir=baselines_dir)
+        print(dumps(base))
+        return 0
+    if args.action == "save":
+        rec = _load_run(args.run, args.runs or default_runs_dir())
+        author = args.author or os.environ.get("AEH_BASELINE_AUTHOR", "")
+        if not author:
+            _err(
+                "[yellow]no author recorded: pass --author or set AEH_BASELINE_AUTHOR "
+                "(the baseline will carry an empty attribution)[/yellow]"
+            )
+        path = save_baseline(
+            rec, args.name, notes=args.notes or "", out_dir=baselines_dir, author=author
+        )
+        print(
+            f"baseline '{args.name}' saved -> {path} "
+            f"(run {rec.run_id}, author: {author or 'unattributed'})"
+        )
+        return 0
+    # diff
+    ba = load_baseline(args.baseline_a, baselines_dir=baselines_dir)
+    bb = load_baseline(args.baseline_b, baselines_dir=baselines_dir)
+    d = diff_baselines(ba, bb)
+    if args.json:
+        print(json.dumps(d, indent=2, sort_keys=True, default=str))
+        return 0
+    ov = d["overall"]
+    rows = [
+        [
+            "overall pass rate",
+            f"{ov['a_pass_rate']:.1%}" if ov["a_pass_rate"] is not None else "?",
+            f"{ov['b_pass_rate']:.1%}" if ov["b_pass_rate"] is not None else "?",
+            f"{ov['delta']:+.3f}" if ov["delta"] is not None else "?",
+        ]
+    ] + [
+        [f"eval:{e['evaluator']}", f"{e['a']:.3f}", f"{e['b']:.3f}", f"{e['delta']:+.3f}"]
+        for e in d["per_evaluator"]
+    ]
+    _print_table(f"Baseline diff: {ba.name} -> {bb.name}", ["Metric", "A", "B", "Delta"], rows)
+    if not d["comparable"]:
+        _err("[red]NOT COMPARABLE — do not read this diff as a quality change:[/red]")
+        for p in d["compatibility_problems"]:
+            _err(f"  - {p}")
+        return 1
+    return 0
+
+
 def cmd_compare(args) -> int:
     a = _load_run(args.run_a, args.runs or default_runs_dir())
     b = _load_run(args.run_b, args.runs or default_runs_dir())
@@ -647,6 +726,33 @@ def build_parser() -> argparse.ArgumentParser:
     reg.add_argument("--gates", default=None)
     reg.add_argument("--json", action="store_true")
     reg.set_defaults(func=cmd_regression)
+
+    base = sub.add_parser(
+        "baseline", help="baseline governance: list / show / save / diff (roadmap M2)"
+    )
+    base_sub = base.add_subparsers(dest="action", required=True)
+    b_ls = base_sub.add_parser("list", help="list baselines with identity + attribution")
+    b_ls.add_argument("--baselines", default=None)
+    b_sh = base_sub.add_parser("show", help="print one baseline record as JSON")
+    b_sh.add_argument("name")
+    b_sh.add_argument("--baselines", default=None)
+    b_sv = base_sub.add_parser("save", help="promote a run to a named baseline")
+    b_sv.add_argument("name")
+    b_sv.add_argument("--run", required=True, help="run id (or record path) to promote")
+    b_sv.add_argument("--notes", default=None)
+    b_sv.add_argument(
+        "--author",
+        default=None,
+        help="who approves this baseline (default: $AEH_BASELINE_AUTHOR)",
+    )
+    b_sv.add_argument("--runs", default=None)
+    b_sv.add_argument("--baselines", default=None)
+    b_df = base_sub.add_parser("diff", help="structured, compatibility-checked baseline diff")
+    b_df.add_argument("baseline_a")
+    b_df.add_argument("baseline_b")
+    b_df.add_argument("--baselines", default=None)
+    b_df.add_argument("--json", action="store_true")
+    base.set_defaults(func=cmd_baseline)
 
     abl = sub.add_parser("ablate", help="harness ablation study")
     abl.add_argument("--benchmark", required=True)

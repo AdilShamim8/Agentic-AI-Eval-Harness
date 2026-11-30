@@ -53,6 +53,7 @@ def load_baseline(name: str, baselines_dir: str | None = None) -> BaselineRecord
         metrics=d.get("metrics", {}),
         versions=d.get("versions", {}),
         notes=d.get("notes", ""),
+        author=d.get("author", ""),
     )
 
 

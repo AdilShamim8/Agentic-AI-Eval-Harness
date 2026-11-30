@@ -267,6 +267,12 @@ class BaselineRecord:
     metrics: dict[str, Any] = field(default_factory=dict)
     versions: dict[str, Any] = field(default_factory=dict)
     notes: str = ""
+    # Baseline governance (roadmap M2): who promoted this run to a baseline.
+    # The immutable part of the "signature" is run_id — a hash of the
+    # manifest inputs — which binds the metrics to the exact experiment that
+    # produced them; `author` records the accountable human who approved it.
+    # Optional so legacy baselines load unchanged.
+    author: str = ""
 
 
 @dataclass

@@ -227,3 +227,25 @@ three explain the product's shape more than any architecture diagram.
   `test_live_valid_response_used_as_live_backend`, and every fallback is
   recorded (meta) and counted (`metrics.judge_fallbacks`), so drift is
   visible in run reports.
+
+## D15 — Baseline attribution: run_id binding + author, not cryptographic signing (2026-11, roadmap M2)
+
+- **Choice:** baselines record `author` (who promoted the run: `--author` /
+  `AEH_BASELINE_AUTHOR`) alongside the existing immutable `run_id`
+  (hash of the manifest inputs, which already binds the stored metrics to
+  the exact experiment). Re-baselining goes through
+  `agent-eval baseline save|list|show|diff`, where `diff` applies the same
+  compatibility rules the gate enforces and refuses (exit 1) to present an
+  incomparable diff as a quality change.
+- **Alternative rejected:** GPG/cosign-signed baseline files — key
+  management is out of scope for a single-operator tool, and it would add
+  ceremony without adding trust over a content-addressed run id stored on a
+  protected branch; also rejected: no attribution at all (a gate is a
+  decision — decisions need owners).
+- **Reason:** baselines are the reference evidence every regression gate
+  compares against, yet they had no owner and no lifecycle commands;
+  "we moved the goalposts" had no artifact trail.
+- **Accepted cost:** `author` is free-text and unverified (it attests
+  accountability, not identity); a forged author string is possible for
+  anyone with write access to the branch — the same trust boundary as the
+  repo itself. Tests: tests/unit/test_baseline_governance.py (7).
