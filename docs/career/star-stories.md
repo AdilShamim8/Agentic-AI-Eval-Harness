@@ -153,7 +153,7 @@ had a hole."
 
 ## The closing line the stories set up
 
-Seven of the eleven incidents were found by the platform's own verification
+Eight of the twelve incidents were found by the platform's own verification
 machinery — validation rules, the calibration experiment, the clean-room
 validator, the multi-OS CI matrix — not by luck. That ratio *is* the product
 pitch: **agents fail quietly; the harness's job is to make the quiet loud.**

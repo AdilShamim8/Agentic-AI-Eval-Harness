@@ -15,7 +15,7 @@ tree on demand, or it fails CI. Four pieces, one contract each:
 
 - **Claims registry** (`agent-eval claims`, blocking CI step): 13
   self-descriptions — 280 golden cases, 7 benchmarks, 20 evaluators, test
-  count, 11 incidents, 20 decision records, baseline attribution, hand
+  count, 12 incidents, 20 decision records, baseline attribution, hand
   labels, single runtime dependency, fail-closed gates, CI wiring, CRLF
   defense, compose modes — recomputed live from bytes/YAML/TOML on every
   push; exit 1 on drift. Expected values are pinned constants ON
@@ -27,7 +27,7 @@ tree on demand, or it fails CI. Four pieces, one contract each:
   command, one row per interview answer, with the validator as the
   enforcement layer.
 - **Incident log** (`INCIDENTS.md`): symptom → diagnosis → fix → what
-  changed; 7 of 11 found by the platform's own machinery, which is the
+  changed; 8 of 12 found by the platform's own machinery, which is the
   product's argument applied to itself.
 - **Decision records** (`DECISIONS.md`): the alternative, the reason,
   the accepted cost — the only section that exhibits judgment.

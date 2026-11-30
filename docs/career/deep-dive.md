@@ -59,7 +59,7 @@ Draw the pipeline left to right while talking:
 6. **Operations are part of the product.** The weekly dashboard is a CLI
    command (`agent-eval status`) because ops said anything not in CI is
    dead on arrival (D-07); the runbook's command sequence is executed by
-   the clean-room release validator, so it cannot rot; eleven incidents
+   the clean-room release validator, so it cannot rot; twelve incidents
    are written down with what changed.
 
 ## Whiteboard depth — the questions that follow

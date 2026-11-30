@@ -30,7 +30,7 @@ def _fixture_repo(root: Path) -> None:
         _write(root / "datasets" / pattern / "golden.jsonl", (case + "\n") * 56)
     for i in range(7):
         _write(root / "benchmarks" / f"b{i}.yaml", "name: bench\nversion: '1.0'\n")
-    incidents = "\n".join(f"## INC-{n} title" for n in range(1, 12))
+    incidents = "\n".join(f"## INC-{n} title" for n in range(1, 13))
     _write(root / "INCIDENTS.md", f"# log\n\n{incidents}\n")
     decisions = (
         "\n".join(f"## D-{n:02d} title" for n in range(1, 14))
@@ -53,7 +53,8 @@ def _fixture_repo(root: Path) -> None:
     _write(root / "evals" / "calibration" / "hand_labels.csv", f"case_id,label\n{rows}\n")
     _write(
         root / "pyproject.toml",
-        '[project]\nname = "x"\nrequires-python = ">=3.11"\ndependencies = ["PyYAML>=6.0"]\n',
+        '[project]\nname = "x"\nrequires-python = ">=3.11"\ndependencies = ["PyYAML>=6.0"]\n'
+        'license = "MIT"\n\n[project.urls]\nHomepage = "https://example.com/x"\n',
     )
     _write(
         root / "configs" / "gates.yaml",
@@ -108,7 +109,7 @@ def test_claims_all_verified_on_canonical_fixture(tmp_path):
     _fixture_repo(tmp_path)
     report = build_claims_report(tmp_path, collect=False)
     assert report["summary"]["failed"] == 0
-    assert report["summary"]["total"] == 16
+    assert report["summary"]["total"] == 17
     assert all(c["ok"] for c in report["claims"])
 
 
@@ -182,6 +183,34 @@ def test_missing_engagement_record_file_is_detected(tmp_path):
     report = build_claims_report(tmp_path, collect=False)
     failed = {c["id"] for c in report["claims"] if not c["ok"]}
     assert failed == {"engagement_record"}
+
+
+def test_license_classifier_with_spdx_expression_is_detected(tmp_path):
+    """INC-12 regression: a License:: classifier next to an SPDX license
+    expression breaks `pip install -e .` (PEP 639) — the guard must catch it
+    in seconds, not at install time."""
+    _fixture_repo(tmp_path)
+    _write(
+        tmp_path / "pyproject.toml",
+        '[project]\nname = "x"\nrequires-python = ">=3.11"\nlicense = "MIT"\n'
+        'dependencies = ["PyYAML>=6.0"]\nclassifiers = ["License :: OSI Approved :: MIT License"]\n'
+        '\n[project.urls]\nHomepage = "https://example.com/x"\n',
+    )
+    report = build_claims_report(tmp_path, collect=False)
+    failed = {c["id"] for c in report["claims"] if not c["ok"]}
+    assert failed == {"packaging_metadata"}
+
+
+def test_missing_project_urls_is_detected(tmp_path):
+    _fixture_repo(tmp_path)
+    _write(
+        tmp_path / "pyproject.toml",
+        '[project]\nname = "x"\nrequires-python = ">=3.11"\nlicense = "MIT"\n'
+        'dependencies = ["PyYAML>=6.0"]\n',
+    )
+    report = build_claims_report(tmp_path, collect=False)
+    failed = {c["id"] for c in report["claims"] if not c["ok"]}
+    assert failed == {"packaging_metadata"}
 
 
 def test_tests_claim_uses_pytest_count(tmp_path, monkeypatch):

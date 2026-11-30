@@ -44,8 +44,8 @@ GOLDEN_CASES_PER_PATTERN = 56
 GOLDEN_PATTERNS = 5
 BENCHMARKS_REGISTERED = 7
 EVALUATORS_REGISTERED = 20
-TESTS_COLLECTED = 263
-INCIDENTS_DOCUMENTED = 11
+TESTS_COLLECTED = 265
+INCIDENTS_DOCUMENTED = 12
 DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
 RUNTIME_DEPENDENCY = "PyYAML>=6.0"
@@ -223,6 +223,40 @@ def _check_pyproject(root: Path) -> tuple[bool, str]:
         problems.append(f"dependencies={deps}")
     if floor != PYTHON_FLOOR:
         problems.append(f"requires-python={floor!r}")
+    return not problems, "ok" if not problems else "; ".join(problems)
+
+
+def _check_packaging(root: Path) -> tuple[bool, str]:
+    """Installability rules the metadata must satisfy (INC-12's guard).
+
+    PEP 639: a string ``license`` is an SPDX *expression*, and SPDX
+    expressions are mutually exclusive with ``License ::`` classifiers —
+    setuptools rejects the metadata build, so ``pip install -e .`` fails
+    outright. CI caught this after a metadata-only commit stayed green
+    locally (no local step reinstalls the package). This check is pure
+    TOML logic — version-independent, unlike setuptools itself — so it
+    catches the conflict in seconds on every push.
+    """
+    path = root / "pyproject.toml"
+    if not path.is_file():
+        return False, "pyproject.toml missing"
+    try:
+        with open(path, "rb") as fh:
+            d = tomllib.load(fh)
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        return False, f"unreadable: {exc}"
+    project = d.get("project", {})
+    problems: list[str] = []
+    license_field = project.get("license")
+    license_classifiers = [
+        c for c in project.get("classifiers", []) if str(c).startswith("License ::")
+    ]
+    if isinstance(license_field, str) and license_field.strip() and license_classifiers:
+        problems.append(
+            f"SPDX license + license classifiers is invalid (PEP 639): {license_classifiers}"
+        )
+    if not project.get("urls"):
+        problems.append("no [project.urls]")
     return not problems, "ok" if not problems else "; ".join(problems)
 
 
@@ -438,6 +472,13 @@ def build_claims_report(root: Path | None = None, *, collect: bool = True) -> di
             f"single runtime dependency ({RUNTIME_DEPENDENCY}); Python {PYTHON_FLOOR}",
             f"deps=[{RUNTIME_DEPENDENCY}] / python {PYTHON_FLOOR}",
             *_check_pyproject(root),
+        ),
+        (
+            "packaging_metadata",
+            "packaging metadata is installable: SPDX license expression with no "
+            "superseded License:: classifiers (PEP 639, INC-12); [project.urls] present",
+            "SPDX license, 0 License:: classifiers, urls",
+            *_check_packaging(root),
         ),
         (
             "gates_fail_closed",

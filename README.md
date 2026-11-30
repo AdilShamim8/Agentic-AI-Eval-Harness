@@ -119,7 +119,7 @@ tool executions. Live-LLM measurements (latency, cost, judge reliability):
 - **[RUNBOOK.md](RUNBOOK.md)** — daily/weekly cadence, what to do when each
   alarm fires, sharp edges; its command sequence is executed by the
   clean-room release validator, so it cannot rot.
-- **[INCIDENTS.md](INCIDENTS.md)** — 8 real incidents: symptom → diagnosis →
+- **[INCIDENTS.md](INCIDENTS.md)** — 12 real incidents: symptom → diagnosis →
   fix → what changed.
 - **[DECISIONS.md](DECISIONS.md)** — 10 decision records: the alternative,
   the reason, the accepted cost.
@@ -135,7 +135,7 @@ datasets/                 280 machine-verified golden cases (5 patterns × 56)
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    263 tests: unit/integration/e2e/security/failure-injection
+tests/                    265 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release

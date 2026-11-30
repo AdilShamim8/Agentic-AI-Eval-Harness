@@ -63,12 +63,19 @@ every item ships with tests and lands as its own commit series.
   machine-readable-path convention, as in INC-9/10) — now compares against
   the normalized form; the code was correct, the assertion was
   platform-dependent.
+- Packaging (INC-12): a metadata-only commit added a `License ::` classifier
+  next to the SPDX license expression, which PEP 639 forbids — `pip install
+  -e .` failed in CI (eval-gate, security) while local suites stayed green
+  on the previous install. The classifier is removed, and the claims
+  registry gained a version-independent packaging-metadata check (SPDX
+  license ⟹ zero `License ::` classifiers; `[project.urls]` present) so
+  the class is caught in seconds on every push.
 
 ### Changed
 - Living claims are machine-enforced: README, evidence map, and the
   90-second story numbers now move with the claims registry in the same
-  commit (218/132 → 256 tests; ten → eleven incidents; six → seven found
-  by the platform's own machinery).
+  commit (test counts 218/132 → 265; incident counts 8 → 12 as INC-9..12
+  landed in the log; 8 of 12 found by the platform's own machinery).
 
 ## Unreleased — 2026-10 engineering audit & hardening
 

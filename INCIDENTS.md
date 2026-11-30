@@ -1,6 +1,6 @@
 # INCIDENT LOG — What Broke, How We Found Out, What Changed
 
-Eleven incidents, all real, all from this repository's own build and rebuild
+Twelve incidents, all real, all from this repository's own build and rebuild
 sessions. None is hypothetical; each has the artifact trail. The field guide
 lists an incident log among the five depth signals that make a project
 real rather than a demo: *"what broke in operation, how you found out, and
@@ -192,9 +192,37 @@ Format per incident: **Symptom → Diagnosis → Fix → What changed afterward.
 
 ---
 
+## INC-12 · License classifier + SPDX expression broke `pip install -e .` (PEP 639)
+*Discovered 2026-11-30, by CI on the packaging commit (eval-gate #112/#113, security #123/#124). Severity: CI-blocking.*
+
+- **Symptom:** Within minutes of a metadata-only commit (adding
+  `[project.urls]` and classifiers), eval-gate and security workflows
+  failed at the **Install** step; the `ci` workflow's quality job was
+  still running. Local checks had all passed before the push.
+- **Diagnosis:** The commit added `License :: OSI Approved :: MIT
+  License` while `license = "MIT"` (an SPDX license *expression*) was
+  already declared. Under PEP 639 the two forms are mutually exclusive:
+  setuptools rejects the metadata build, so `pip install -e .` fails
+  outright. Nothing local caught it because no local step reinstalls the
+  package — the suite ran against the previously-installed build, green
+  all the way into a red CI.
+- **Fix:** Removed the superseded license classifier (the SPDX
+  expression is the correct modern form); `pip install -e .` verified
+  green locally before the fix push. A version-independent regression
+  guard (`agent-eval claims` → packaging metadata: SPDX license implies
+  zero `License ::` classifiers, `[project.urls]` present) follows in the
+  same series.
+- **What changed:** The claims registry now covers packaging metadata,
+  so this class of drift is caught in seconds, on every push, before
+  install-time. The verification gap it exposed is recorded here:
+  metadata changes must be verified by the operation that consumes them
+  (install), not only by the suites that run on top of the old install.
+
+---
+
 ## The meta-lesson, honestly stated
 
-Seven of eleven incidents (1, 3, 6, 7, 9, 10, 11) were found by the platform's own
+Eight of twelve incidents (1, 3, 6, 7, 9, 10, 11, 12) were found by the platform's own
 verification machinery — validation rules, calibration experiments, the
 clean-room validator, and multi-OS CI matrix — not by luck. Two (2, 5) were found because a measured
 number looked wrong next to its neighbor, and two (4, 8) through operational friction. That ratio is the argument for this
