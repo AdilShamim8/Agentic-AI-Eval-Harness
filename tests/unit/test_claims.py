@@ -78,13 +78,37 @@ def _fixture_repo(root: Path) -> None:
         yaml.safe_dump({"services": {"runner": {}, "dashboard": {}}}),
     )
     _write(root / "tests" / "test_x.py", "def test_x():\n    pass\n")
+    # the interview kit + engagement record (docs claims)
+    kit_sizes = {
+        "interview-narrative.md": 15,
+        "positioning.md": 15,
+        "evidence-map.md": 15,
+        "star-stories.md": 40,
+        "question-bank.md": 60,
+        "deep-dive.md": 40,
+    }
+    for name, n in kit_sizes.items():
+        _write(root / "docs" / "career" / name, "".join(f"line {i}\n" for i in range(n)))
+    record_sizes = {
+        "00-ENGAGEMENT-BRIEF.md": 10,
+        "01-DISCOVERY-NOTES.md": 20,
+        "02-REQUIREMENTS-SPEC.md": 20,
+        "03-ACCEPTANCE-CRITERIA.md": 20,
+        "90-SECOND-STORY.md": 40,
+        "FDE-SYNTHESIS.md": 40,
+        "WRITE-UP.md": 40,
+    }
+    for name, n in record_sizes.items():
+        _write(root / "docs" / "fde" / name, "".join(f"line {i}\n" for i in range(n)))
+    _write(root / "README.md", "see [INCIDENTS](INCIDENTS.md)\n")
+    _write(root / "QUICKSTART.md", "no links here\n")
 
 
 def test_claims_all_verified_on_canonical_fixture(tmp_path):
     _fixture_repo(tmp_path)
     report = build_claims_report(tmp_path, collect=False)
     assert report["summary"]["failed"] == 0
-    assert report["summary"]["total"] == 13
+    assert report["summary"]["total"] == 16
     assert all(c["ok"] for c in report["claims"])
 
 
@@ -131,6 +155,33 @@ def test_tests_claim_skipped_in_fast_mode(tmp_path):
     report = build_claims_report(tmp_path, collect=False)
     claim = next(c for c in report["claims"] if c["id"] == "tests")
     assert claim["ok"] and "skipped" in claim["actual"]
+
+
+def test_broken_doc_link_is_detected(tmp_path):
+    _fixture_repo(tmp_path)
+    _write(
+        tmp_path / "docs" / "career" / "star-stories.md",
+        "".join(f"line {i}\n" for i in range(40)) + "see [the map](nope-does-not-exist.md)\n",
+    )
+    report = build_claims_report(tmp_path, collect=False)
+    failed = {c["id"] for c in report["claims"] if not c["ok"]}
+    assert failed == {"doc_links"}
+
+
+def test_thin_kit_file_is_detected(tmp_path):
+    _fixture_repo(tmp_path)
+    _write(tmp_path / "docs" / "career" / "question-bank.md", "too thin\n")
+    report = build_claims_report(tmp_path, collect=False)
+    failed = {c["id"] for c in report["claims"] if not c["ok"]}
+    assert failed == {"interview_kit"}
+
+
+def test_missing_engagement_record_file_is_detected(tmp_path):
+    _fixture_repo(tmp_path)
+    (tmp_path / "docs" / "fde" / "WRITE-UP.md").unlink()
+    report = build_claims_report(tmp_path, collect=False)
+    failed = {c["id"] for c in report["claims"] if not c["ok"]}
+    assert failed == {"engagement_record"}
 
 
 def test_tests_claim_uses_pytest_count(tmp_path, monkeypatch):

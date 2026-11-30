@@ -44,7 +44,7 @@ GOLDEN_CASES_PER_PATTERN = 56
 GOLDEN_PATTERNS = 5
 BENCHMARKS_REGISTERED = 7
 EVALUATORS_REGISTERED = 20
-TESTS_COLLECTED = 260
+TESTS_COLLECTED = 263
 INCIDENTS_DOCUMENTED = 11
 DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
@@ -293,6 +293,93 @@ def _check_docker_modes(root: Path) -> tuple[bool, str]:
     return not problems, "ok" if not problems else "; ".join(problems)
 
 
+INTERVIEW_KIT = {  # the interview-selection stream's deliverables (docs/career/)
+    "interview-narrative.md": 15,
+    "positioning.md": 15,
+    "evidence-map.md": 15,
+    "star-stories.md": 40,
+    "question-bank.md": 60,
+    "deep-dive.md": 40,
+}
+ENGAGEMENT_RECORD = {  # the FDE engagement record (docs/fde/), all parts present
+    "00-ENGAGEMENT-BRIEF.md": 10,
+    "01-DISCOVERY-NOTES.md": 20,
+    "02-REQUIREMENTS-SPEC.md": 20,
+    "03-ACCEPTANCE-CRITERIA.md": 20,
+    "90-SECOND-STORY.md": 40,
+    "FDE-SYNTHESIS.md": 40,
+    "WRITE-UP.md": 40,
+}
+
+
+def _check_min_sizes(base: Path, files: dict[str, int], label: str) -> tuple[bool, str]:
+    """Every listed file exists with at least its minimum line count.
+
+    The mins are floors, not exact counts: presence and substance, never
+    frozen content (stories grow; the check grows with them).
+    """
+    problems = []
+    for name, minimum in files.items():
+        path = base / name
+        if not path.is_file():
+            problems.append(f"{name} missing")
+            continue
+        lines = _count_lines(path)
+        if lines < minimum:
+            problems.append(f"{name} {lines} < {minimum} lines")
+    if not problems:
+        return True, f"{len(files)} {label} files, substance-checked"
+    return False, "; ".join(problems[:6])
+
+
+def _check_interview_kit(root: Path) -> tuple[bool, str]:
+    return _check_min_sizes(root / "docs" / "career", INTERVIEW_KIT, "kit")
+
+
+def _check_engagement_record(root: Path) -> tuple[bool, str]:
+    return _check_min_sizes(root / "docs" / "fde", ENGAGEMENT_RECORD, "record")
+
+
+# Markdown links: [text](target) where target is not http(s)/mailto/#anchor
+_MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#\s]+)(?:#[^)\s]*)?\)")
+
+
+def _check_doc_links(root: Path) -> tuple[bool, str]:
+    """Relative file links in the handover docs must resolve.
+
+    A broken link in an interview kit is a claim with no artifact — the
+    exact failure mode this registry exists to catch. Scanned: README,
+    QUICKSTART, and every docs/career + docs/fde markdown file. External
+    http(s) links and pure anchors are out of scope (they are not repo
+    artifacts).
+    """
+    scanned = 0
+    broken: list[str] = []
+    targets = [root / "README.md", root / "QUICKSTART.md"]
+    targets += sorted((root / "docs" / "career").glob("*.md"))
+    targets += sorted((root / "docs" / "fde").glob("*.md"))
+    pattern = _MD_LINK_RE
+    for doc in targets:
+        if not doc.is_file():
+            broken.append(f"scan target missing: {doc.name}")
+            continue
+        scanned += 1
+        for target in pattern.findall(_read_text(doc)):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            resolved = (doc.parent / target).resolve()
+            try:
+                resolved.relative_to(root.resolve())
+            except ValueError:
+                broken.append(f"{doc.name}: {target} escapes the repo")
+                continue
+            if not resolved.exists():
+                broken.append(f"{doc.name}: {target}")
+    if not broken:
+        return True, f"{scanned} docs scanned, all relative links resolve"
+    return False, "; ".join(broken[:6])
+
+
 def build_claims_report(root: Path | None = None, *, collect: bool = True) -> dict[str, Any]:
     """Run every claim checker; returns a JSON-able report (exit code in summary)."""
     root = root or _repo_root()
@@ -375,6 +462,26 @@ def build_claims_report(root: Path | None = None, *, collect: bool = True) -> di
             "two deployment modes via compose (executor runner + read-only dashboard)",
             "runner + dashboard services",
             *_check_docker_modes(root),
+        ),
+        (
+            "interview_kit",
+            "the interview kit exists with substance (narrative, positioning, evidence map, "
+            "STAR stories, question bank, deep-dive)",
+            f"{len(INTERVIEW_KIT)} files, min sizes enforced",
+            *_check_interview_kit(root),
+        ),
+        (
+            "engagement_record",
+            "the FDE engagement record is complete (brief → discovery → spec → bar → "
+            "synthesis → write-up)",
+            f"{len(ENGAGEMENT_RECORD)} files, min sizes enforced",
+            *_check_engagement_record(root),
+        ),
+        (
+            "doc_links",
+            "every relative file link in README/QUICKSTART + career + fde docs resolves",
+            "0 broken links",
+            *_check_doc_links(root),
         ),
     ]
     claims = [
