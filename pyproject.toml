@@ -15,6 +15,9 @@ keywords = ["agents", "evaluation", "benchmarks", "llm", "regression", "trajecto
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Software Development :: Testing",
@@ -22,6 +25,13 @@ classifiers = [
 dependencies = [
     "PyYAML>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness"
+Repository = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness"
+Issues = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness/issues"
+Changelog = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness/blob/main/docs/ARCHITECTURE.md"
 
 [project.optional-dependencies]
 dev = [
