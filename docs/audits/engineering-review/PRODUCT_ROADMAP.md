@@ -69,8 +69,13 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
    κ per annotator) — the current single-annotator limitation is labeled.
 4. Run storage scalability (SQLite index over run records) — only when run
    counts make file scans slow (currently milliseconds).
-5. Web UI accessibility pass (WCAG audit) — the dashboard is functional but
-   was not audited for accessibility in this pass.
+5. Web UI accessibility pass (WCAG audit) — DONE, first pass (2026-11-30):
+   skip-to-content + <main> landmark, scoped table headers + caption,
+   aria-live run feedback (replacing the blocking dialog), keyboard-
+   activatable run items (role=button + Enter/Space), aria-labels,
+   :focus-visible styles; pinned by test_web_index_accessibility_contract.
+   A full WCAG 2.2 AA audit with real assistive tech remains open if the
+   dashboard is ever exposed beyond loopback.
 
 **Rule applied throughout: foundational reliability first (done), no
 speculative frameworks added, every claim either measured or labeled.**
