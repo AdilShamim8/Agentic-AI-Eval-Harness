@@ -98,8 +98,8 @@ limits, retries, and tracing active.
 - Security: `make security` + read `docs/security/THREAT-MODEL.md`
 - Where each piece of evidence lives: `agent-eval lineage` (runs ↔ baselines
   comparability links) and `agent-eval baseline list` (who owns each baseline)
-- Verify every number the docs claim: `agent-eval claims` (exit 1 on drift —
-  same check CI runs on every push)
+- Verify every number the docs claim: `make claims` (the
+  `agent-eval claims` check CI runs on every push — exit 1 on drift)
 - Export a run to any OTLP collector (Jaeger, Tempo, ...): `agent-eval otlp
   $RUN_ID --dry-run` to preview the spans, then `agent-eval otlp $RUN_ID
   --endpoint http://localhost:4318/v1/traces`

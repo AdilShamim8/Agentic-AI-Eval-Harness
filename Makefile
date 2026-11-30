@@ -89,3 +89,7 @@ validate-release:
 clean:
 	rm -rf build dist *.egg-info src/*.egg-info release_validation
 	find . -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+
+# Evidence claims: verify every number the docs say about this repo.
+claims:
+	agent-eval claims
