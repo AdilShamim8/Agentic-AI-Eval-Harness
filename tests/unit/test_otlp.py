@@ -1,0 +1,149 @@
+"""OTLP exporter (roadmap M7) — tests.
+
+Self-contained (INC-11's lesson): fake transport via monkeypatched
+``urlopen``, no real network, no collector required.
+"""
+
+from __future__ import annotations
+
+import json
+import urllib.error
+
+from agent_eval_harness.observability.otlp import (
+    OtlpExporter,
+    events_to_otlp,
+)
+
+
+def _events() -> list[dict]:
+    return [
+        {
+            "ts": 1700000000.5,
+            "kind": "agent_step",
+            "phase": "agent",
+            "case_id": "case-1",
+            "payload": {"tool": "search", "skill": 0.85, "attempts": 2},
+        },
+        {
+            "ts": 1700000000.9,
+            "kind": "tool_call",
+            "phase": "agent",
+            "case_id": "case-1",
+            "payload": {"tool": "search"},
+        },
+        {
+            "ts": 1700000001.2,
+            "kind": "agent_step",
+            "phase": "agent",
+            "case_id": "case-2",
+            "payload": {"api_key": "sk-abcdefghijklmnop"},
+        },
+    ]
+
+
+def _spans(doc: dict) -> list[dict]:
+    return doc["resourceSpans"][0]["scopeSpans"][0]["spans"]
+
+
+def _attr_value(span: dict, key: str) -> object:
+    for a in span["attributes"]:
+        if a["key"] == key:
+            return a["value"].get("stringValue") or a["value"].get("intValue")
+    return None
+
+
+def test_otlp_shape_and_span_mapping():
+    doc = events_to_otlp(_events(), "run-x")
+    assert len(_spans(doc)) == 3
+    resource = doc["resourceSpans"][0]["resource"]["attributes"]
+    assert ("service.name", "agent-eval-harness") == (
+        resource[0]["key"],
+        resource[0]["value"]["stringValue"],
+    )
+    spans = _spans(doc)
+    case1 = [s for s in spans if _attr_value(s, "case_id") == "case-1"]
+    assert {s["name"] for s in case1} == {"agent_step", "tool_call"}
+    assert len({s["traceId"] for s in case1}) == 1  # one trace per case
+    assert len({s["traceId"] for s in spans}) == 2  # two cases -> two traces
+    assert len({s["spanId"] for s in spans}) == 3
+
+
+def test_otlp_deterministic_ids():
+    a = events_to_otlp(_events(), "run-x")
+    b = events_to_otlp(_events(), "run-x")
+    assert a == b
+
+
+def test_otlp_payload_attributes_and_redaction():
+    spans = _spans(events_to_otlp(_events(), "run-x"))
+    step = next(s for s in spans if _attr_value(s, "case_id") == "case-1")
+    assert _attr_value(step, "payload.tool") == "search"
+    assert _attr_value(step, "payload.attempts") == "2"  # int -> intValue->str
+    leaked = next(s for s in spans if _attr_value(s, "case_id") == "case-2")
+    value = _attr_value(leaked, "payload.api_key")
+    assert value is not None and "sk-abcdefghijklmnop" not in str(value)
+    assert "[REDACTED" in str(value)
+
+
+def _fake_response(status: int = 200):
+    class _Resp:
+        def __init__(self, code):
+            self.status = code
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    return _Resp(status)
+
+
+def test_exporter_ok(monkeypatch):
+    sent: dict = {}
+
+    def _urlopen(req, timeout=None):
+        sent["data"] = json.loads(req.data.decode("utf-8"))
+        sent["headers"] = req.headers
+        return _fake_response(200)
+
+    monkeypatch.setattr("urllib.request.urlopen", _urlopen)
+    result = OtlpExporter("http://collector:4318/v1/traces").export(_events(), "run-x")
+    assert result["ok"] and result["http_status"] == 200 and result["spans"] == 3
+    assert sent["headers"]["Content-type"] == "application/json"
+    assert len(_spans(sent["data"])) == 3
+
+
+def test_exporter_never_raises_on_failure(monkeypatch):
+    def _raise(req, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            503,
+            "collector down",
+            {},
+            None,  # type: ignore[arg-type]
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", _raise)
+    result = OtlpExporter("http://collector:4318/v1/traces").export(_events(), "run-x")
+    assert not result["ok"] and result["http_status"] == 503
+    assert "collector down" in result["error"]
+
+    def _explode(req, timeout=None):
+        raise OSError("network unreachable")
+
+    monkeypatch.setattr("urllib.request.urlopen", _explode)
+    result = OtlpExporter("http://collector:4318/v1/traces").export(_events(), "run-x")
+    assert not result["ok"] and result["http_status"] is None
+    assert "OSError" in result["error"]
+
+
+def test_cli_otlp_dry_run(tmp_path, capsys, monkeypatch):
+    from agent_eval_harness.cli.app import main
+
+    events_path = tmp_path / "run-y.events.jsonl"
+    events_path.write_text("\n".join(json.dumps(e) for e in _events()) + "\n", encoding="utf-8")
+    assert main(["otlp", "run-y", "--dry-run", "--runs", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    doc = json.loads(out[: out.rindex("}") + 1])
+    assert len(_spans(doc)) == 3

@@ -249,3 +249,21 @@ three explain the product's shape more than any architecture diagram.
   accountability, not identity); a forged author string is possible for
   anyone with write access to the branch — the same trust boundary as the
   repo itself. Tests: tests/unit/test_baseline_governance.py (7).
+
+## D16 — OTLP export via stdlib HTTP/JSON, not protobuf; export can never raise (2026-11, roadmap M7)
+
+- **Choice:** `agent-eval otlp RUN_ID` converts a run's recorded events
+  into OTLP/HTTP **JSON** spans (one trace per case, one span per event,
+  sha256-derived deterministic trace/span ids, payloads redacted at the
+  same boundary as JSONL export) and POSTs them with stdlib `urllib`.
+  Export failures return `{"ok": false, "error": ...}` — never raise.
+- **Alternative rejected:** the protobuf-over-gRPC OTLP SDK — the
+  zero-dependency install promise (D-02) is load-bearing; also rejected:
+  per-event duration semantics (the harness records decisions, not
+  durations — durations belong to live latency measurement, roadmap N4).
+- **Reason:** events were span-shaped from day one (``events.py``), so the
+  exporter needed no schema change; JSON encoding is a first-class OTLP
+  transport and any OTLP receiver accepts it.
+- **Accepted cost:** larger payloads than protobuf (irrelevant at this
+  event volume) and no collector-batch retries — a down collector costs
+  one export attempt, not the run, which is the documented behavior.

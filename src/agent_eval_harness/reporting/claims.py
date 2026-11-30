@@ -44,9 +44,9 @@ GOLDEN_CASES_PER_PATTERN = 56
 GOLDEN_PATTERNS = 5
 BENCHMARKS_REGISTERED = 7
 EVALUATORS_REGISTERED = 20
-TESTS_COLLECTED = 250
+TESTS_COLLECTED = 256
 INCIDENTS_DOCUMENTED = 11
-DECISION_RECORDS = 18  # D-01..D-13 (13) + the 2026-10/11 series D11..D15 (5)
+DECISION_RECORDS = 19  # D-01..D-13 (13) + the 2026-10/11 series D11..D16 (6)
 HAND_LABELS = 56
 RUNTIME_DEPENDENCY = "PyYAML>=6.0"
 PYTHON_FLOOR = ">=3.11"
@@ -167,7 +167,7 @@ def _check_decisions(root: Path) -> tuple[bool, str]:
         return False, "DECISIONS.md missing"
     text = _read_text(path)
     adrs = len(re.findall(r"^## D-\d+", text, re.M))
-    series = len(re.findall(r"^## D1[1-5] ", text, re.M))
+    series = len(re.findall(r"^## D1[1-9] ", text, re.M))
     total = adrs + series
     return (total == DECISION_RECORDS), f"{total} records ({adrs} ADRs + {series} 2026-series)"
 
@@ -331,7 +331,7 @@ def build_claims_report(root: Path | None = None, *, collect: bool = True) -> di
         (
             "decisions",
             f"{DECISION_RECORDS} decision records (alternative, reason, cost)",
-            f"{DECISION_RECORDS} (13 ADRs + 5 series)",
+            f"{DECISION_RECORDS} (13 ADRs + 6 series)",
             *_check_decisions(root),
         ),
         (

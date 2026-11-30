@@ -435,6 +435,40 @@ def cmd_claims(args) -> int:
     return 0 if s["failed"] == 0 else 1
 
 
+def cmd_otlp(args) -> int:
+    """OTLP export (roadmap M7): run events -> OTLP/HTTP JSON spans."""
+    from agent_eval_harness.observability.otlp import (
+        OtlpExporter,
+        events_to_otlp,
+        load_events_file,
+    )
+
+    runs_dir = args.runs or default_runs_dir()
+    clean_id = args.run_id[:-5] if args.run_id.endswith(".json") else args.run_id
+    events_path = os.path.join(runs_dir, f"{clean_id}.events.jsonl")
+    if not os.path.isfile(events_path):
+        _err(f"[red]events log not found at {events_path}[/red]")
+        return 2
+    events = load_events_file(events_path)
+    if args.dry_run:
+        print(json.dumps(events_to_otlp(events, clean_id), indent=2, sort_keys=True))
+        _out(f"{len(events)} event(s) converted (dry run; nothing sent)")
+        return 0
+    exporter = OtlpExporter(args.endpoint, timeout=args.timeout)
+    result = exporter.export(events, clean_id)
+    if result["ok"]:
+        _out(
+            f"{result['spans']} span(s) exported to {result['endpoint']} "
+            f"(HTTP {result['http_status']})"
+        )
+        return 0
+    _err(
+        f"[red]OTLP export failed: {result['error']} "
+        f"(spans: {result['spans']}, endpoint: {result['endpoint']})[/red]"
+    )
+    return 1
+
+
 def cmd_compare(args) -> int:
     a = _load_run(args.run_a, args.runs or default_runs_dir())
     b = _load_run(args.run_b, args.runs or default_runs_dir())
@@ -870,6 +904,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="skip the pytest collection claim (counts only; docs still verified)",
     )
     claims.set_defaults(func=cmd_claims)
+
+    otlp = sub.add_parser(
+        "otlp",
+        help="export a run's events as OTLP/HTTP JSON spans (roadmap M7)",
+    )
+    otlp.add_argument("run_id")
+    otlp.add_argument(
+        "--endpoint",
+        default="http://localhost:4318/v1/traces",
+        help="OTLP/HTTP receiver endpoint",
+    )
+    otlp.add_argument("--timeout", type=float, default=5.0)
+    otlp.add_argument("--dry-run", action="store_true", help="print spans, send nothing")
+    otlp.add_argument("--runs", default=None, help="path to runs directory")
+    otlp.set_defaults(func=cmd_otlp)
 
     abl = sub.add_parser("ablate", help="harness ablation study")
     abl.add_argument("--benchmark", required=True)

@@ -89,4 +89,7 @@ threat boundary in v0.1 (documented in THREAT-MODEL.md §trust boundaries).
 - New agent runtime: implement AgentAdapter (see adapters/ for three worked examples).
 - Live model backend: implement ModelBackend; runner accepts `--model spec`.
 - Web Dashboard & API: custom endpoints in `web/server.py` or consume REST JSON via `/api/runs`.
-- OTLP exporter: subscribe to the event recorder (documented, not implemented).
+- OTLP export: `agent-eval otlp RUN_ID [--dry-run]` converts a run's event
+  log to OTLP/HTTP JSON spans (one trace per case, one span per event,
+  deterministic sha256-derived ids, redaction at the export boundary) and
+  POSTs to any OTLP receiver — e.g. `http://localhost:4318/v1/traces`.

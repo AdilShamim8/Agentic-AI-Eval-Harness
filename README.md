@@ -72,6 +72,7 @@ agent-eval regression RUN_ID --baseline main     # CI gate: exit 1 on regression
 agent-eval ablate --benchmark failure_recovery   # harness ablation study
 agent-eval calibrate --labels evals/calibration/hand_labels.csv   # judge κ
 agent-eval repro --benchmark react_basic --repeats 5
+agent-eval otlp RUN_ID [--dry-run]      # events -> OTLP/HTTP JSON spans (M7)
 ```
 
 ## Docker & Container Deployment
@@ -132,7 +133,7 @@ datasets/                 280 machine-verified golden cases (5 patterns × 56)
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    250 tests: unit/integration/e2e/security/failure-injection
+tests/                    256 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release

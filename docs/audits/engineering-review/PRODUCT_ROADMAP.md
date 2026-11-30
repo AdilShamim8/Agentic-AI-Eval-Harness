@@ -54,8 +54,14 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
    resamples, fixed seed) reported in `compare` next to McNemar as
    uncertainty on the delta; it never overrides gate verdicts (n<30 still
    fails closed). Sequential testing for long runs remains OPEN.
-7. **Observability** — OTLP exporter (events are span-shaped by design).
-   Complexity: low-medium. Security: redaction already at export boundary.
+7. ~~**Observability — OTLP exporter**~~ — DONE (2026-11-30): `agent-eval
+   otlp RUN_ID [--dry-run] [--endpoint http://localhost:4318/v1/traces]`
+   converts a run's recorded events into OTLP/HTTP JSON spans — one trace
+   per case, one span per event, sha256-derived deterministic trace/span
+   ids, payloads redacted at the same export boundary as JSONL, zero new
+   dependencies (stdlib urllib), failures return `{ok: false}` instead of
+   raising. Events were span-shaped from day one; no schema change was
+   needed, as promised.
 
 ## F — Optional future features
 
