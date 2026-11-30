@@ -1,0 +1,12 @@
+# Dependency updates are proposals, not auto-merges: PyYAML is the ONLY
+# runtime dependency, and any change to that fact needs a decision record.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
