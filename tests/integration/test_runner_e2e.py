@@ -219,9 +219,7 @@ def test_live_judge_reaches_local_endpoint_during_sandboxed_run(tmp_path, monkey
         monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{srv.server_address[1]}/v1")
         # egress control: loopback is NOT allowed by default — the test (like
         # an operator running a local judge gateway) opts in explicitly.
-        monkeypatch.setenv(
-            "AEH_JUDGE_ALLOWED_HOSTS", f"127.0.0.1:{srv.server_address[1]}"
-        )
+        monkeypatch.setenv("AEH_JUDGE_ALLOWED_HOSTS", f"127.0.0.1:{srv.server_address[1]}")
         monkeypatch.setenv("AEH_PROMPTS_DIR", "prompts")
 
         bm = load_benchmark("live_probe2", registry_dirs=[str(registry), "benchmarks"])
