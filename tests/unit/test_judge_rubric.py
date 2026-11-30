@@ -137,6 +137,9 @@ def _live_env(monkeypatch, content=None, exc=None, envelope=None):
 
     monkeypatch.setenv("OPENAI_API_KEY", "k")
     monkeypatch.delenv("AEH_JUDGE_BACKEND", raising=False)
+    # the transport double lives on a non-default host; allowlist it so the
+    # egress guard permits the (fully faked) call — see test_egress_allowlist.py
+    monkeypatch.setenv("AEH_JUDGE_ALLOWED_HOSTS", "test.invalid")
     judge = LiveJudge(api_key="k", base_url="http://test.invalid", timeout_s=5)
 
     class _Resp:

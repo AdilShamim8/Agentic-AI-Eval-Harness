@@ -39,6 +39,7 @@ from typing import Any
 from agent_eval_harness.core.errors import SecurityViolation
 from agent_eval_harness.core.schemas import AgentRunOutcome, EvaluationResult, TestCase
 from agent_eval_harness.evaluators.base import _result
+from agent_eval_harness.security.egress import is_allowed_judge_host, judge_host
 
 RUBRIC_BACKEND_ID = "deterministic-rubric-v1"
 RUBRIC_PROMPT_VERSION = "judge_rubric_v1"
@@ -386,6 +387,15 @@ class LiveJudge(RubricJudge):
         rubric = super().evaluate(case, outcome)
         if not self.api_key:
             return self._with_fallback_note(rubric, "no OPENAI_API_KEY configured")
+        if not is_allowed_judge_host(self.base_url):
+            # egress control: judge prompts (case tasks, gold references,
+            # agent answers) may only leave for operator-approved hosts; a
+            # misconfigured base_url degrades to rubric instead of leaking.
+            return self._with_fallback_note(
+                rubric,
+                "egress blocked: judge host not in AEH_JUDGE_ALLOWED_HOSTS "
+                f"({judge_host(self.base_url) or 'unparseable host'})",
+            )
         try:
             t0 = time.perf_counter()
             prompt = self._build_prompt(case, outcome)
