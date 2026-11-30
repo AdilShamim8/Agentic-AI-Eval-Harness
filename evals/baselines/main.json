@@ -1,6 +1,7 @@
 {
+  "author": "Adil Shamim",
   "benchmark": "react_basic",
-  "created_at": "2026-09-11T17:44:36+0000",
+  "created_at": "2026-09-12T04:48:03+0000",
   "metrics": {
     "behavior": {
       "loop_rate": 0.0,
@@ -17,7 +18,7 @@
       "test_failure": 6
     },
     "latency_p50_ms": 0.114,
-    "latency_p95_ms": 0.217,
+    "latency_p95_ms": 0.405,
     "network_guard_attempts": [],
     "pass_rate": 0.892857,
     "pass_rate_ci95": [
@@ -109,7 +110,7 @@
         "pass_rate": 0.892857
       }
     },
-    "runtime_s": 0.012,
+    "runtime_s": 0.014,
     "threshold_gates": {
       "loop_detection": {
         "actual": 1.0,
@@ -157,7 +158,7 @@
     }
   },
   "name": "main",
-  "notes": "",
+  "notes": "re-attributed via the M2 governance CLI: legacy baseline predates authorship (caught by agent-eval claims)",
   "run_id": "f8a00acfe9f5dc43",
   "versions": {
     "agent": {
@@ -188,7 +189,7 @@
     "harness": {
       "component": "harness",
       "revision": "ablation=full",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "model": {
       "component": "model",
