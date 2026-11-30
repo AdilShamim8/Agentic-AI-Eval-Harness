@@ -166,7 +166,7 @@ scripts/                  dataset generator, experiments, demo, release
 - [docs/final-report.md](docs/final-report.md) — all measured results
 - [docs/engineering-journal.md](docs/engineering-journal.md) — build log
 - [SECURITY.md](SECURITY.md) + [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md)
-- [docs/concepts/](docs/concepts/) — 16 concept docs (why/how/trade-offs/failure modes)
+- [docs/concepts/](docs/concepts/) — 17 concept docs (why/how/trade-offs/failure modes)
 - [docs/audits/engineering-review/](docs/audits/engineering-review/) — 2026-10
   end-to-end engineering audit: findings, test matrix, security review,
   evaluation integrity, roadmap (18 fixes + self-review pass,
