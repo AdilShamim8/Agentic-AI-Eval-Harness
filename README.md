@@ -167,6 +167,10 @@ scripts/                  dataset generator, experiments, demo, release
 - [docs/engineering-journal.md](docs/engineering-journal.md) — build log
 - [SECURITY.md](SECURITY.md) + [docs/security/THREAT-MODEL.md](docs/security/THREAT-MODEL.md)
 - [docs/concepts/](docs/concepts/) — 20 concept docs (why/how/trade-offs/failure modes)
+- [docs/benchmarks/](docs/benchmarks/) — a card per benchmark: identity, gate, observed numbers
+- [docs/references/](docs/references/) — generated-from-source reference material
+- [docs/adapters/](docs/adapters/) — the adapter protocol, one boundary for every framework
+- [CONTRIBUTING.md](CONTRIBUTING.md) — the six contracts + verification before push
 - [docs/audits/engineering-review/](docs/audits/engineering-review/) — 2026-10
   end-to-end engineering audit: findings, test matrix, security review,
   evaluation integrity, roadmap (18 fixes + self-review pass,
