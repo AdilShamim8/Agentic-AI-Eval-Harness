@@ -63,6 +63,8 @@ even without `pip install`.
 ```bash
 agent-eval run --benchmark react_basic --agent builtin:react --skill 0.85
 agent-eval serve --port 8000     # launch interactive web dashboard at http://localhost:8000
+                                 #   execution mode: in-process (serialized) — or AEH_WEB_EXECUTION=process
+                                 #   for isolated parallel runs (roadmap M5)
 agent-eval status               # weekly one-glance: runs vs baseline, datasets, κ
 agent-eval list benchmarks | evaluators | datasets
 agent-eval validate [dataset|benchmark]
@@ -133,7 +135,7 @@ datasets/                 280 machine-verified golden cases (5 patterns × 56)
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    256 tests: unit/integration/e2e/security/failure-injection
+tests/                    260 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release

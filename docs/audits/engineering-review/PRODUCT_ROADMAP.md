@@ -45,10 +45,14 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
 4. **Dashboard authn/authz if exposure beyond loopback is ever required** —
    today documented single-operator; add tokens + rate limits before any
    multi-user exposure. Complexity: medium. Security: ++. Testing: security suite.
-5. **Concurrency beyond serialization** — per-run worker isolation instead of
-   the execute lock (multiprocessing), enabling parallel dashboard runs.
-   Complexity: medium. Security: needs re-review of the guard model.
-   Testing: concurrency suite.
+5. ~~**Concurrency beyond serialization**~~ — DONE (2026-11-30, phase 1):
+   `$AEH_WEB_EXECUTION=process` executes each dashboard run in an
+   isolated subprocess (own interpreter + guards) instead of queueing on
+   the execute lock — concurrent runs complete in parallel over atomic
+   artifacts. The default remains the documented serialized in-process
+   mode (the process-global network guard is not concurrency-safe in
+   one interpreter); a background job queue with async completion is
+   the documented next phase if anyone asks for it (D17).
 6. **Statistical extensions** — bootstrap CIs SHIPPED (2026-11-30):
    `bootstrap_delta_ci` (deterministic percentile bootstrap, 10k
    resamples, fixed seed) reported in `compare` next to McNemar as

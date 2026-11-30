@@ -46,6 +46,13 @@ every item ships with tests and lands as its own commit series.
   sha256-derived deterministic ids, redaction at the same export boundary
   as JSONL, stdlib-only transport (the zero-dependency promise holds);
   export failures return `{ok: false}` and never raise.
+- Process-isolated dashboard execution (roadmap M5 phase 1, D17):
+  `$AEH_WEB_EXECUTION=process` runs each `POST /api/run` in an isolated
+  subprocess (own interpreter + guards) instead of queueing on the
+  execute lock — concurrent runs complete in parallel over atomic
+  artifacts. Default stays the documented serialized in-process mode;
+  benchmark validation stays in-process (400s in both modes); timeouts
+  map to 504, executor failures to 500.
 - Interview kit (`docs/career/`): STAR stories from the incident log, a
   question bank where every answer cites its artifact, and a
   2-minute/5-minute/whiteboard deep-dive walkthrough.

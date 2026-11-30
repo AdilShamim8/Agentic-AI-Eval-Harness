@@ -35,7 +35,7 @@ def _fixture_repo(root: Path) -> None:
     decisions = (
         "\n".join(f"## D-{n:02d} title" for n in range(1, 14))
         + "\n"
-        + "\n".join(f"## D1{n} title" for n in range(1, 7))
+        + "\n".join(f"## D1{n} title" for n in range(1, 8))
     )
     _write(root / "DECISIONS.md", f"# decisions\n\n{decisions}\n")
     _write(

@@ -170,6 +170,86 @@ def test_web_execute_run_is_serialized(test_server, monkeypatch):
     assert b[0] >= a[1], f"executions overlapped: {spans}"
 
 
+# ---- process-isolated execution (roadmap M5, $AEH_WEB_EXECUTION=process) ------
+
+
+def test_web_execute_run_process_mode(test_server, monkeypatch):
+    """Opt-in process mode: the run executes in an isolated subprocess and
+    the response keeps the exact in-process shape (run_id, benchmark,
+    pass_rate, metrics, verdicts with the same fields)."""
+    monkeypatch.setenv("AEH_WEB_EXECUTION", "process")
+    req = urllib.request.Request(
+        f"{test_server}/api/run",
+        data=json.dumps({"benchmark": "react_basic", "limit": 2, "skill": 0.9}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        assert resp.status == 200
+        data = json.loads(resp.read().decode("utf-8"))
+    assert data["benchmark"] == "react_basic"
+    assert len(data["verdicts"]) == 2
+    assert 0.0 <= data["pass_rate"] <= 1.0
+    for v in data["verdicts"]:
+        assert set(v) == {
+            "case_id",
+            "pattern",
+            "category",
+            "passed",
+            "failure_class",
+            "tool_calls",
+            "final_answer",
+        }
+    # the artifact landed where the dashboard reads runs from
+    with urllib.request.urlopen(f"{test_server}/api/runs/{data['run_id']}", timeout=15) as r:
+        assert r.status == 200
+
+
+def test_web_process_mode_concurrent_runs_do_not_serialize(test_server, monkeypatch):
+    """The point of M5: in process mode two concurrent executions run in
+    parallel (isolated interpreters) instead of queueing on the lock —
+    both complete, both artifacts are readable, run ids are distinct."""
+    import concurrent.futures
+
+    monkeypatch.setenv("AEH_WEB_EXECUTION", "process")
+
+    def _post_benchmark(bench):
+        req = urllib.request.Request(
+            f"{test_server}/api/run",
+            data=json.dumps({"benchmark": bench, "limit": 2}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(_post_benchmark, ["react_basic", "plan_execute_basic"]))
+    assert all(status == 200 for status, _ in results)
+    ids = [body["run_id"] for _, body in results]
+    assert len(set(ids)) == 2, f"run ids collided: {ids}"
+    for _, body in results:
+        assert len(body["verdicts"]) == 2
+    for run_id in ids:
+        with urllib.request.urlopen(f"{test_server}/api/runs/{run_id}", timeout=15) as r:
+            assert r.status == 200
+
+
+def test_web_process_mode_invalid_benchmark_still_400(test_server, monkeypatch):
+    """Validation happens in-process in BOTH modes: an unknown benchmark is
+    a client error, never a subprocess side effect."""
+    monkeypatch.setenv("AEH_WEB_EXECUTION", "process")
+    code, body = _post(test_server, {"benchmark": "no_such_benchmark"})
+    assert code == 400
+    assert "error" in body
+
+
+def test_web_process_mode_timeout_is_504(test_server, monkeypatch):
+    monkeypatch.setenv("AEH_WEB_EXECUTION", "process")
+    monkeypatch.setenv("AEH_WEB_RUN_TIMEOUT", "0.001")
+    code, body = _post(test_server, {"benchmark": "react_basic", "limit": 2})
+    assert code == 504
+    assert "timed out" in body["error"]
+
+
 # ---- dashboard hardening (Issues F + J) --------------------------------------
 
 

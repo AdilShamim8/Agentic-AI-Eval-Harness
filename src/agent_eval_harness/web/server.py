@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import threading
 from http import HTTPStatus
@@ -654,13 +655,117 @@ INDEX_HTML = """<!DOCTYPE html>
 """
 
 
+EXECUTION_MODE_ENV = "AEH_WEB_EXECUTION"
+DEFAULT_EXECUTION_MODE = "in-process"
+EXECUTION_TIMEOUT_ENV = "AEH_WEB_RUN_TIMEOUT"
+DEFAULT_EXECUTION_TIMEOUT = 600.0
+
+
+def _execution_mode() -> str:
+    """Roadmap M5: 'in-process' (default, serialized) or 'process' (isolated)."""
+    mode = (os.environ.get(EXECUTION_MODE_ENV) or "").strip().lower()
+    return mode if mode in ("in-process", "process") else DEFAULT_EXECUTION_MODE
+
+
+def _execution_timeout() -> float:
+    raw = (os.environ.get(EXECUTION_TIMEOUT_ENV) or "").strip()
+    try:
+        timeout = float(raw) if raw else DEFAULT_EXECUTION_TIMEOUT
+    except ValueError:
+        return DEFAULT_EXECUTION_TIMEOUT
+    return timeout if timeout > 0 else DEFAULT_EXECUTION_TIMEOUT
+
+
+def _execute_run_subprocess(
+    bench_name: str, skill: float, limit: int | None, runs_dir: str, timeout: float
+) -> dict[str, Any]:
+    """Run one benchmark in an isolated subprocess (roadmap M5, opt-in mode).
+
+    Each execution gets its own interpreter, its own memory, and its own
+    guards — full process isolation instead of the in-process execute lock.
+    This is safe to run concurrently: run artifacts are written atomically
+    (tmp + os.replace) and run ids are unique per experiment, so two
+    executions can never interleave partial state. Returns the run record
+    JSON parsed from the CLI's ``--json`` output; raises on any failure.
+    """
+    argv = [
+        sys.executable,
+        "-m",
+        "agent_eval_harness.cli.app",
+        "run",
+        "--benchmark",
+        bench_name,
+        "--skill",
+        str(skill),
+        "--out",
+        runs_dir,
+        "--json",
+    ]
+    if limit is not None:
+        argv += ["--limit", str(limit)]
+    env = dict(os.environ)
+    # raw-tree parity (INC-11 class): a clean clone runs without install,
+    # so make src/ importable for the child interpreter, everywhere.
+    src_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    env["PYTHONPATH"] = (
+        src_dir + os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else src_dir
+    )
+    proc = subprocess.run(  # noqa: S603 - fixed module argv, no shell
+        argv,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+        env=env,
+    )
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-1:]
+        raise RuntimeError(
+            f"execution exited {proc.returncode}: {tail[0][:200] if tail else 'no output'}"
+        )
+    try:
+        record: dict[str, Any] = json.loads(proc.stdout)
+    except ValueError as exc:
+        raise RuntimeError(f"unparsable run record output: {exc}") from exc
+    if not isinstance(record, dict) or "run_id" not in record:
+        raise RuntimeError("execution produced no run record")
+    return record
+
+
+def _run_response(record: dict[str, Any]) -> dict[str, Any]:
+    """One POST /api/run response shape for both execution modes."""
+    return {
+        "run_id": record["run_id"],
+        "benchmark": record["benchmark"],
+        "pass_rate": (record.get("metrics") or {}).get("pass_rate"),
+        "recorded_at": record.get("recorded_at", ""),
+        "metrics": record.get("metrics", {}),
+        "verdicts": [
+            {
+                "case_id": v.get("case_id"),
+                "pattern": v.get("pattern"),
+                "category": v.get("category"),
+                "passed": v.get("passed"),
+                "failure_class": v.get("failure_class"),
+                "tool_calls": v.get("tool_calls"),
+                "final_answer": v.get("final_answer"),
+            }
+            for v in record.get("verdicts", [])
+        ],
+    }
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     runs_dir: str = "evals/runs"
     baselines_dir: str = "evals/baselines"
-    # POST /api/run executes a benchmark run (CPU + writes). Runs are
-    # SERIALIZED per process: two concurrent executions would interleave
-    # run artifacts and contend on the process-global network guard. This is
-    # a single-operator ops tool, not a multi-tenant executor.
+    # POST /api/run executes a benchmark run (CPU + writes). Two execution
+    # modes, explicit contract each (roadmap M5):
+    #   in-process (default): SERIALIZED via this lock — concurrent runs
+    #     would contend on the process-global network guard; a documented
+    #     single-operator ops tool, not a multi-tenant executor.
+    #   process (opt-in, $AEH_WEB_EXECUTION=process): one isolated
+    #     subprocess per run (own interpreter + guards); no lock needed —
+    #     atomic artifacts and unique run ids make concurrent runs safe.
     _execute_lock = threading.Lock()
 
     def do_GET(self) -> None:
@@ -827,9 +932,32 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 )
                 return
 
-            # ---- authorized execution (serialized) ----------------------------
+            # ---- authorized execution ---------------------------------------------
+            # Benchmark validation happens in-process in BOTH modes, so an
+            # unknown benchmark is a 400, never a subprocess side effect.
+            bench = load_benchmark(bench_name)
+            if _execution_mode() == "process":
+                try:
+                    record_json = _execute_run_subprocess(
+                        bench_name, skill, limit, self.runs_dir, _execution_timeout()
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    self._send_json(
+                        {"error": f"execution timed out after {exc.timeout}s"},
+                        status=HTTPStatus.GATEWAY_TIMEOUT,
+                    )
+                    return
+                except (OSError, RuntimeError, ValueError) as exc:
+                    # infrastructure failure of the isolated executor itself
+                    self._send_json(
+                        {"error": f"execution failed: {exc}"},
+                        status=HTTPStatus.INTERNAL_SERVER_ERROR,
+                    )
+                    return
+                self._send_json(_run_response(record_json))
+                return
+
             with DashboardHandler._execute_lock:
-                bench = load_benchmark(bench_name)
                 cfg = RunConfig(
                     benchmark=bench_name, skill=skill, limit=limit, out_dir=self.runs_dir
                 )

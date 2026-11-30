@@ -44,9 +44,9 @@ GOLDEN_CASES_PER_PATTERN = 56
 GOLDEN_PATTERNS = 5
 BENCHMARKS_REGISTERED = 7
 EVALUATORS_REGISTERED = 20
-TESTS_COLLECTED = 256
+TESTS_COLLECTED = 260
 INCIDENTS_DOCUMENTED = 11
-DECISION_RECORDS = 19  # D-01..D-13 (13) + the 2026-10/11 series D11..D16 (6)
+DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
 RUNTIME_DEPENDENCY = "PyYAML>=6.0"
 PYTHON_FLOOR = ">=3.11"
@@ -331,7 +331,7 @@ def build_claims_report(root: Path | None = None, *, collect: bool = True) -> di
         (
             "decisions",
             f"{DECISION_RECORDS} decision records (alternative, reason, cost)",
-            f"{DECISION_RECORDS} (13 ADRs + 6 series)",
+            f"{DECISION_RECORDS} (13 ADRs + 7 series)",
             *_check_decisions(root),
         ),
         (

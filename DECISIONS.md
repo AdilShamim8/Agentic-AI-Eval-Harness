@@ -267,3 +267,30 @@ three explain the product's shape more than any architecture diagram.
 - **Accepted cost:** larger payloads than protobuf (irrelevant at this
   event volume) and no collector-batch retries — a down collector costs
   one export attempt, not the run, which is the documented behavior.
+
+## D17 — Dashboard concurrency via opt-in process isolation, not a default change (2026-11, roadmap M5)
+
+- **Choice:** `$AEH_WEB_EXECUTION=process` (opt-in) executes each
+  `POST /api/run` in an isolated subprocess (`python -m
+  agent_eval_harness.cli.app run ... --json`) — own interpreter, own
+  memory, own guards — so concurrent executions no longer queue on the
+  in-process execute lock; atomic artifacts (tmp + os.replace, unique
+  run ids) make parallel runs safe. The default stays `in-process`
+  (serialized) — the process-global network guard is not
+  concurrency-safe within one interpreter (D-13). Timeouts map to 504,
+  executor failures to 500; benchmark validation happens in-process in
+  BOTH modes so unknown benchmarks stay 400s.
+- **Alternative rejected:** making process mode the default (changes
+  documented single-operator behavior and adds a process-spawn cost to
+  every run); a multiprocessing worker pool (processes must be reused,
+  which reintroduces shared state and guard lifecycle questions the
+  subprocess-per-run model simply does not have).
+- **Reason:** roadmap M5 asked for "per-run worker isolation instead of
+  the execute lock" — subprocess-per-run IS the isolation, with no
+  guard-model re-review debt carried into the default path.
+- **Accepted cost:** one interpreter spawn per run (~100ms class) and a
+  serialized HTTP request while the subprocess runs (no background job
+  queue in this phase); the child needs `PYTHONPATH` help on a raw tree
+  (handled; INC-11's lesson). Tests: 4 in
+  tests/unit/test_web_server.py (response-shape parity, two concurrent
+  runs, 400-before-subprocess, timeout 504).
