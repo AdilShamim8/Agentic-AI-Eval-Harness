@@ -210,6 +210,46 @@ INDEX_HTML = """<!DOCTYPE html>
       opacity: 0.6;
       cursor: not-allowed;
     }
+    /* Accessibility (roadmap F5): keyboard operability + visible focus.
+       Focus outlines are never removed without an equally visible
+       replacement (WCAG 2.4.7). */
+    .btn:focus-visible,
+    .run-item:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent);
+      color: white;
+      padding: 0.6rem 1rem;
+      border-radius: 0 0 8px 0;
+      font-weight: 600;
+      z-index: 100;
+    }
+    .skip-link:focus {
+      left: 0;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .run-status {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+    }
 
     /* Runs List */
     .runs-list {
@@ -303,6 +343,7 @@ INDEX_HTML = """<!DOCTYPE html>
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header>
     <div class="logo">
@@ -339,6 +380,7 @@ INDEX_HTML = """<!DOCTYPE html>
       </div>
     </div>
 
+    <main id="main-content">
     <div class="main-layout">
       <!-- Left sidebar: Run trigger & History -->
       <div>
@@ -368,6 +410,10 @@ INDEX_HTML = """<!DOCTYPE html>
             <button type="submit" id="run-btn" class="btn">
               <span>Execute Benchmark</span>
             </button>
+            <!-- live region: screen readers announce run submission and
+                 completion/failure without stealing focus (replaces the old
+                 blocking dialog, which was invisible to assistive tech) -->
+            <p id="run-status" class="run-status" role="status" aria-live="polite"></p>
           </form>
         </div>
 
@@ -385,11 +431,12 @@ INDEX_HTML = """<!DOCTYPE html>
           <span id="detail-title">Run Inspector</span>
           <span id="detail-badge"></span>
         </div>
-        <div id="detail-content">
+        <div id="detail-content" aria-busy="false">
           <div class="empty-state">Select a run record from the left to view detailed results, trajectories, and failure classifications.</div>
         </div>
       </div>
     </div>
+    </main>
   </div>
 
   <script>
@@ -436,7 +483,7 @@ INDEX_HTML = """<!DOCTYPE html>
       container.innerHTML = currentRuns.map(r => {
         const pr = Number(r.pass_rate) || 0;
         return `
-        <div class="run-item ${r.run_id === selectedRunId ? 'active' : ''}" data-run-id="${esc(r.run_id)}">
+        <div class="run-item ${r.run_id === selectedRunId ? 'active' : ''}" data-run-id="${esc(r.run_id)}" role="button" tabindex="0" aria-pressed="${r.run_id === selectedRunId ? 'true' : 'false'}" aria-label="Run ${esc(String(r.run_id).substring(0, 12))} benchmark ${esc(r.benchmark)} pass rate ${(pr * 100).toFixed(1)} percent, ${esc(r.cases)} cases">
           <div class="run-header">
             <span class="run-id">${esc(String(r.run_id).substring(0, 12))}</span>
             <span class="badge ${pr >= 0.7 ? 'badge-success' : 'badge-danger'}">
@@ -472,6 +519,18 @@ INDEX_HTML = """<!DOCTYPE html>
     document.getElementById('runs-container').addEventListener('click', (ev) => {
       const item = ev.target.closest('.run-item');
       if (item && item.dataset.runId) {
+        selectRun(item.dataset.runId);
+      }
+    });
+    // keyboard operability (roadmap F5 / WCAG 2.1.1): run items are
+    // role=button + tabindex=0; Enter and Space activate them like a click
+    document.getElementById('runs-container').addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') {
+        return;
+      }
+      const item = ev.target.closest('.run-item');
+      if (item && item.dataset.runId) {
+        ev.preventDefault();
         selectRun(item.dataset.runId);
       }
     });
@@ -512,14 +571,15 @@ INDEX_HTML = """<!DOCTYPE html>
         <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:0.75rem;">Case Verdicts (${verdicts.length})</h3>
         <div style="overflow-x: auto; max-height: 480px; overflow-y: auto;">
           <table class="verdicts-table">
+            <caption class="visually-hidden">Per-case verdicts for this run</caption>
             <thead>
               <tr>
-                <th>Case ID</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Failure Class</th>
-                <th>Tools</th>
-                <th>Answer Preview</th>
+                <th scope="col">Case ID</th>
+                <th scope="col">Category</th>
+                <th scope="col">Status</th>
+                <th scope="col">Failure Class</th>
+                <th scope="col">Tools</th>
+                <th scope="col">Answer Preview</th>
               </tr>
             </thead>
             <tbody>
@@ -550,8 +610,10 @@ INDEX_HTML = """<!DOCTYPE html>
     document.getElementById('run-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('run-btn');
+      const status = document.getElementById('run-status');
       btn.disabled = true;
       btn.innerHTML = '<span>Executing benchmark in sandbox...</span>';
+      status.textContent = 'Executing benchmark ' + benchmarkSelectValue() + ' in sandbox...';
 
       const benchmark = document.getElementById('benchmark-select').value;
       const skill = parseFloat(document.getElementById('skill-input').value) || 0.85;
@@ -564,16 +626,26 @@ INDEX_HTML = """<!DOCTYPE html>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ benchmark, skill, limit })
         });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || ('HTTP ' + res.status));
+        }
         const run = await res.json();
+        status.textContent = 'Run ' + String(run.run_id).substring(0, 12) +
+          ' complete: ' + ((Number(run.pass_rate) || 0) * 100).toFixed(1) + '% pass rate.';
         await loadStatus();
         selectRun(run.run_id);
       } catch (err) {
-        alert('Benchmark run failed: ' + err.message);
+        status.textContent = 'Benchmark run failed: ' + err.message;
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>Execute Benchmark</span>';
       }
     });
+
+    function benchmarkSelectValue() {
+      return document.getElementById('benchmark-select').value;
+    }
 
     loadStatus();
   </script>

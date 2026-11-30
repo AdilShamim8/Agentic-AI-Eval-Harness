@@ -287,3 +287,33 @@ def test_web_index_escapes_untrusted_record_fields(test_server):
     # no raw HTML reflection server-side: JSON content-type + nosniff
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     os.unlink(os.path.join(DashboardHandler.runs_dir, "xssrec.json"))
+
+
+def test_web_index_accessibility_contract(test_server):
+    """Roadmap F5 (WCAG): the dashboard ships a keyboard- and AT-usable UI.
+
+    Pinned by test (not by promise): skip link + main landmark, scoped table
+    headers with a caption, live-region run feedback (no blocking alert()),
+    keyboard-activatable run items, and visible focus styles.
+    """
+    with urllib.request.urlopen(f"{test_server}/") as resp:
+        html = resp.read().decode("utf-8")
+
+    # skip-to-content link targets a real main landmark
+    assert 'class="skip-link" href="#main-content"' in html
+    assert '<main id="main-content">' in html
+    # language declared
+    assert '<html lang="en">' in html
+    # data table: scoped headers + accessible name
+    assert 'scope="col"' in html
+    assert "<caption" in html and "Per-case verdicts" in html
+    # run feedback is a polite live region, not a blocking alert()
+    assert 'id="run-status"' in html and 'aria-live="polite"' in html
+    assert "alert(" not in html
+    # run items are keyboard-operable buttons (role + tabindex) with labels
+    assert 'role="button" tabindex="0"' in html
+    assert "aria-label=" in html
+    # keyboard activation is actually wired (Enter/Space), not just declared
+    assert "ev.key !== 'Enter' && ev.key !== ' '" in html
+    # focus is never removed without an equally visible replacement
+    assert ":focus-visible" in html
