@@ -413,6 +413,12 @@ def cmd_compare(args) -> int:
             ],
             ["McNemar p", str(comp.mcnemar["p_value"]), "", ""],
             [
+                "Bootstrap Δ 95% CI",
+                f"[{comp.bootstrap_delta['ci_low']:+.3f}, {comp.bootstrap_delta['ci_high']:+.3f}]",
+                "",
+                f"{comp.bootstrap_delta['repeats']} resamples",
+            ],
+            [
                 "Flips P→F",
                 str(len(comp.flips_pass_to_fail)),
                 "; ".join(comp.flips_pass_to_fail[:6]),

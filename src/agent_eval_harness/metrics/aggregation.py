@@ -9,6 +9,7 @@ representative of live-LLM latency — reports say so explicitly).
 from __future__ import annotations
 
 import math
+import random
 from typing import Any
 
 # Simulated price table (USD per 1M tokens) — for live-equivalent cost modeling
@@ -36,6 +37,62 @@ def percentile(values: list[float], pct: float) -> float:
     if lo == hi:
         return s[lo]
     return s[lo] + (s[hi] - s[lo]) * (idx - lo)
+
+
+def bootstrap_delta_ci(
+    passed_a: int,
+    n_a: int,
+    passed_b: int,
+    n_b: int,
+    repeats: int = 10_000,
+    seed: int = 20260912,
+    level: float = 95.0,
+) -> dict[str, Any]:
+    """Percentile bootstrap CI for the DIFFERENCE of two pass rates (roadmap M6).
+
+    Resamples both binomial samples with replacement (deterministic: seeded
+    random.Random — same inputs, same interval, by construction), computes
+    p_b* - p_a* each repeat, and reads the (100-level)/2 and 100-(100-level)/2
+    percentiles with the same ``percentile()`` the run metrics use.
+
+    This is REPORTED uncertainty for small samples — it does not and must not
+    change gate verdicts (the n < min_cases policy still fails closed; a
+    wide interval on 8 cases is a reason to run more cases, not to
+    bootstrap your way to confidence).
+
+    Degenerate samples: n_a or n_b == 0 returns zeros (no sample, no
+    interval — never an invented one).
+    """
+    if n_a <= 0 or n_b <= 0 or repeats <= 0:
+        return {
+            "delta": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "repeats": repeats,
+            "level": level,
+            "method": "percentile-bootstrap",
+            "note": "insufficient sample (n<=0); no interval computed",
+        }
+    rng = random.Random(seed)
+    pa = passed_a / n_a
+    pb = passed_b / n_b
+
+    def _binomial(rng: random.Random, n: int, p: float) -> int:
+        # random.Random.binomialvariate is 3.12+; this project supports 3.11.
+        # A Bernoulli sum is identical in distribution and fast at benchmark
+        # sample sizes (n <= a few hundred).
+        return sum(1 for _ in range(n) if rng.random() < p)
+
+    deltas = [_binomial(rng, n_b, pb) / n_b - _binomial(rng, n_a, pa) / n_a for _ in range(repeats)]
+    tail = (100.0 - level) / 2.0
+    return {
+        "delta": round(pb - pa, 4),
+        "ci_low": round(percentile(deltas, tail), 4),
+        "ci_high": round(percentile(deltas, 100.0 - tail), 4),
+        "repeats": repeats,
+        "level": level,
+        "method": "percentile-bootstrap",
+    }
 
 
 def _rate(num: float, den: float) -> float:

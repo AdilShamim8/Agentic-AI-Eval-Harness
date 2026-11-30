@@ -49,9 +49,11 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
    the execute lock (multiprocessing), enabling parallel dashboard runs.
    Complexity: medium. Security: needs re-review of the guard model.
    Testing: concurrency suite.
-6. **Statistical extensions** — bootstrap CIs for small-n gates (n<30 policy
-   already fails closed), sequential testing for long runs. Complexity:
-   medium. Security: neutral. Testing: property-based.
+6. **Statistical extensions** — bootstrap CIs SHIPPED (2026-11-30):
+   `bootstrap_delta_ci` (deterministic percentile bootstrap, 10k
+   resamples, fixed seed) reported in `compare` next to McNemar as
+   uncertainty on the delta; it never overrides gate verdicts (n<30 still
+   fails closed). Sequential testing for long runs remains OPEN.
 7. **Observability** — OTLP exporter (events are span-shaped by design).
    Complexity: low-medium. Security: redaction already at export boundary.
 

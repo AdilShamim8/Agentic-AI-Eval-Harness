@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from agent_eval_harness.core.schemas import RunRecord
+from agent_eval_harness.metrics.aggregation import bootstrap_delta_ci
 
 
 @dataclass
@@ -23,6 +24,7 @@ class ComparisonResult:
     flips_pass_to_fail: list[str] = field(default_factory=list)
     flips_fail_to_pass: list[str] = field(default_factory=list)
     mcnemar: dict[str, Any] = field(default_factory=dict)
+    bootstrap_delta: dict[str, Any] = field(default_factory=dict)
     same_cases: int = 0
     version_warnings: list[str] = field(default_factory=list)
 
@@ -56,6 +58,15 @@ def compare_runs(a: RunRecord, b: RunRecord) -> ComparisonResult:
     res.flips_pass_to_fail = [cid for cid in common if va[cid].passed and not vb[cid].passed]
     res.flips_fail_to_pass = [cid for cid in common if not va[cid].passed and vb[cid].passed]
     res.mcnemar = _mcnemar(b01, c10)
+    # percentile bootstrap CI for the pass-rate delta (deterministic: fixed
+    # seed, same inputs => same interval). Reported uncertainty next to the
+    # McNemar p-value — it never overrides a gate verdict.
+    res.bootstrap_delta = bootstrap_delta_ci(
+        sum(1 for v in a.verdicts if v.passed),
+        len(a.verdicts),
+        sum(1 for v in b.verdicts if v.passed),
+        len(b.verdicts),
+    )
 
     evals = sorted({ev for cid in common for v in (va[cid], vb[cid]) for ev in v.scores})
     for ev in evals:
