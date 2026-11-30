@@ -394,6 +394,47 @@ def cmd_lineage(args) -> int:
     return 0
 
 
+def cmd_claims(args) -> int:
+    """Evidence claims (interview-selection stream): verify every number the
+    docs say about the repo, live, and fail loudly on drift."""
+    from agent_eval_harness.reporting.claims import build_claims_report
+
+    try:
+        report = build_claims_report(collect=not args.fast)
+    except RuntimeError as exc:
+        _err(f"[red]claims: {exc}[/red]")
+        return 2
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 0 if report["summary"]["failed"] == 0 else 1
+    rows = [
+        [
+            "VERIFIED" if c["ok"] else "FAILED",
+            c["id"],
+            c["claim"],
+            c["expected"],
+            c["actual"],
+        ]
+        for c in report["claims"]
+    ]
+    _print_table(
+        "Evidence claims: docs vs tree",
+        ["Status", "Claim", "What the docs say", "Expected", "Actual"],
+        rows,
+    )
+    s = report["summary"]
+    _out(
+        f"{s['verified']}/{s['total']} claims verified, {s['failed']} failed"
+        + (
+            " — sync the docs (README, evidence map, interview kit) and the"
+            " registry constants in the same commit"
+            if s["failed"]
+            else ""
+        )
+    )
+    return 0 if s["failed"] == 0 else 1
+
+
 def cmd_compare(args) -> int:
     a = _load_run(args.run_a, args.runs or default_runs_dir())
     b = _load_run(args.run_b, args.runs or default_runs_dir())
@@ -817,6 +858,18 @@ def build_parser() -> argparse.ArgumentParser:
     lin.add_argument("--baselines", default=None)
     lin.add_argument("--json", action="store_true")
     lin.set_defaults(func=cmd_lineage)
+
+    claims = sub.add_parser(
+        "claims",
+        help="verify every number the docs claim about this repo (exit 1 on drift)",
+    )
+    claims.add_argument("--json", action="store_true")
+    claims.add_argument(
+        "--fast",
+        action="store_true",
+        help="skip the pytest collection claim (counts only; docs still verified)",
+    )
+    claims.set_defaults(func=cmd_claims)
 
     abl = sub.add_parser("ablate", help="harness ablation study")
     abl.add_argument("--benchmark", required=True)
