@@ -1,5 +1,68 @@
 # Changelog
 
+## Unreleased — 2026-11-30 roadmap follow-ups
+
+Audit roadmap execution (see `docs/audits/engineering-review/PRODUCT_ROADMAP.md`);
+every item ships with tests and lands as its own commit series.
+
+### Added
+- Judge egress allowlist (roadmap M1): judge hosts are pinned explicitly
+  beyond `base_url`; misconfigured endpoints are blocked. Egress tests are
+  self-contained and opt into loopback egress (fixes the CI `tests.unit`
+  import incident, INC-11).
+- Blocking `pip-audit` (roadmap N2): the security workflow is a hard gate
+  (0 known advisories on the current resolution).
+- Docker runtime smoke (roadmap N3): a `ci.yml` job validates the compose
+  file, builds the production image, exercises BOTH deployment modes, and
+  asserts the read-only viewer's 503 execution refusal in-container.
+- Raw-tree CI job: the README's "raw tree tests green even without pip
+  install" guarantee is now verified on every push (a `PYTHONPATH` export
+  keeps subprocess CLI tests passing on a raw tree).
+- Baseline governance CLI (roadmap M2, D15): `agent-eval baseline
+  list|show|save|diff` with author attribution, immutable run_id binding,
+  and compatibility-checked diffs that refuse incomparable comparisons.
+- Experiment lineage index (roadmap M3): `agent-eval lineage` — every
+  baseline, every run, the runs↔baseline comparability links (the gate's
+  own rules), orphan runs nobody gates against, corrupt files surfaced
+  with errors instead of stopping the scan.
+- Bootstrap CI for pass-rate deltas (roadmap M6): `bootstrap_delta_ci`
+  (deterministic percentile method, 10k resamples, fixed seed) reported
+  in `compare` beside exact McNemar; never overrides gate verdicts.
+- Web dashboard accessibility pass (roadmap F5): skip-to-content +
+  `<main>` landmark, scoped table headers + caption, aria-live run
+  feedback, keyboard-activatable run items, `:focus-visible` styles —
+  pinned by `test_web_index_accessibility_contract`.
+- Evidence claims validator (interview-selection stream):
+  `agent-eval claims` — 13 machine-verified self-describing numbers
+  (golden cases, benchmarks, evaluators, tests, incidents, decision
+  records, baseline attribution, hand labels, single dependency,
+  fail-closed gates, CI wiring, CRLF defense, compose modes); exits 1 on
+  drift; wired as a blocking CI step. Its first run caught a real drift:
+  the legacy main baseline had no author (re-attributed via the
+  governance CLI) and the docs said "132/218 tests" against a 256-test
+  suite.
+- OTLP/HTTP JSON exporter (roadmap M7, D16): `agent-eval otlp RUN_ID
+  [--dry-run]` — one trace per case, one span per event,
+  sha256-derived deterministic ids, redaction at the same export boundary
+  as JSONL, stdlib-only transport (the zero-dependency promise holds);
+  export failures return `{ok: false}` and never raise.
+- Interview kit (`docs/career/`): STAR stories from the incident log, a
+  question bank where every answer cites its artifact, and a
+  2-minute/5-minute/whiteboard deep-dive walkthrough.
+
+### Fixed
+- Windows CI: the lineage empty-dirs test asserted native `str(tmp_path)`
+  against deliberately POSIX-normalized paths (the repo's
+  machine-readable-path convention, as in INC-9/10) — now compares against
+  the normalized form; the code was correct, the assertion was
+  platform-dependent.
+
+### Changed
+- Living claims are machine-enforced: README, evidence map, and the
+  90-second story numbers now move with the claims registry in the same
+  commit (218/132 → 256 tests; ten → eleven incidents; six → seven found
+  by the platform's own machinery).
+
 ## Unreleased — 2026-10 engineering audit & hardening
 
 End-to-end audit (evidence in `docs/audits/engineering-review/`); every fix

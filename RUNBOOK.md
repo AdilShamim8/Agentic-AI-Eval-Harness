@@ -154,6 +154,8 @@ then `agent-eval list datasets` for case-count growth.
 | Gate thresholds (the agreement) | `configs/gates.yaml` |
 | Run records + event logs | `evals/runs/<run_id>.{json,events.jsonl}` |
 | Baselines | `evals/baselines/` |
+| Event export (OTLP spans, roadmap M7) | `agent-eval otlp RUN_ID --dry-run` (`observability/otlp.py`) |
+| Evidence claims registry (docs vs tree) | `agent-eval claims` (`reporting/claims.py`) |
 | Web Dashboard (zero-dep HTTP server) | `src/agent_eval_harness/web/` (`agent-eval serve`) |
 | Container configuration | `Dockerfile`, `docker-compose.yml`, `.dockerignore` |
 | Experiment results (all measured numbers) | `evals/results/experiments.json` |
