@@ -22,8 +22,10 @@ and final answer) directly in any modern browser. A REST API (`/api/status`,
 
 ## Trade-offs
 - File-based JSONL vs OTLP/tracing backend: files are git-reviewable and
-  replayable; the event schema is deliberately span-like so an OTLP exporter
-  can be added without schema surgery.
+  replayable; the event schema is span-shaped, and the OTLP/HTTP JSON
+  exporter shipped (roadmap M7: `agent-eval otlp RUN_ID [--dry-run]`,
+  one trace per case, one span per event) so both surfaces exist — the
+  file stays the source of truth, the collector is a projection.
 - Embedded zero-dependency HTTP server vs third-party SPA framework: avoids
   adding Node.js/npm or heavy Python dependencies (FastAPI, uvicorn), preserving
   instant clean-clone usability while providing rich visual trajectory replay.
