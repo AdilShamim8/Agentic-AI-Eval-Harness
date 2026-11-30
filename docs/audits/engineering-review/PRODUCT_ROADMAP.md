@@ -19,10 +19,10 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
 2. ~~**Triage pip-audit advisories to zero, then make it blocking**~~ —
    DONE (2026-11-30): audit ran clean (0 known advisories for the current
    dependency resolution); security.yml step is now blocking.
-3. **Docker runtime verification** — build the image, run the read-only
-   viewer + executor profiles, exercise the 503 path in-container.
-   Complexity: low. Security: validates the deployment contract.
-   Testing: compose config already validated; add a smoke compose job.
+3. ~~**Docker runtime verification**~~ — DONE (2026-11-30): ci.yml gained a
+   docker-smoke job (compose config, image build, executor profile runs,
+   read-only viewer serves + refuses POST /api/run with 503 in-container);
+   compose file documents the uid-10001 writability requirement.
 4. **Live judge measurement campaign** — with a real endpoint, measure
    latency/cost/reliability and publish them as *measured* (replacing
    *Not measured yet*). Complexity: low (contract already tested via

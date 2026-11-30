@@ -50,3 +50,44 @@ jobs:
         run: pip install pytest pyyaml
       - name: Full suite on the raw tree (no install)
         run: pytest -q
+
+  # Roadmap N3: Docker runtime verification — the compose file validated on
+  # paper is not the same contract as a container actually running. Build the
+  # production image, exercise BOTH deployment modes, and assert the
+  # read-only viewer's 503 execution refusal in-container.
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file validation
+        run: docker compose config --quiet
+      - name: Build the production image (multi-stage Dockerfile)
+        run: docker compose build
+      - name: Executor profile — status service exits 0
+        run: docker compose run --rm status
+      - name: Executor profile — runner executes a smoke benchmark
+        run: |
+          # the container user is uid 10001 (aeh); the fresh-checkout mount
+          # is owned by the runner user — grant write before executing
+          chmod -R a+rwX evals/runs evals/baselines
+          docker compose run --rm runner run --benchmark react_basic --limit 8
+      - name: Read-only viewer — dashboard serves the UI
+        run: |
+          docker compose up -d dashboard
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/ > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:8000/ | grep -q "Agent Eval Harness"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/runs)
+          echo "GET /api/runs -> $code (expect 200)"
+          test "$code" = "200"
+      - name: Read-only viewer — POST /api/run refused with 503 (in-container)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/api/run \
+            -H 'Content-Type: application/json' -d '{"benchmark":"react_basic","limit":2}')
+          echo "POST /api/run -> $code (expect 503)"
+          test "$code" = "503"
+      - name: Tear down
+        if: always()
+        run: docker compose down -v --remove-orphans

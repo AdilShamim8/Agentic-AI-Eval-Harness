@@ -11,6 +11,11 @@ version: '3.8'
 #   2. AUTHORIZED EXECUTOR (`runner` / `status` services): writable mounts,
 #      used on demand via `docker compose run --rm runner run --benchmark X`.
 #      Never expose the runner to untrusted networks.
+#
+# NOTE (executor profile): the image runs as non-root uid 10001 (`aeh`).
+# The host directories mounted for the runner must be writable by that uid
+# (e.g. `chmod -R a+rwX evals/runs evals/baselines`), otherwise the run
+# cannot persist its artifacts. The CI docker-smoke job does exactly this.
 
 services:
   # 1. Status service: runs status health check and exits
