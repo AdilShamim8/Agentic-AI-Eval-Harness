@@ -1,6 +1,7 @@
 """Dashboard: read-only viewer refuses execution and SAYS WHY."""
 
 import threading
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -21,30 +22,18 @@ def server(tmp_path):
     srv.shutdown()
 
 
-def test_readonly_refusal_names_mode(server, monkeypatch):
+def test_readonly_refusal_names_mode(server):
+    """A missing runs dir (the read-only deployment stand-in — NOT a chmod,
+    which Windows ACLs do not map for directories, the INC-9/10 lesson)
+    refuses POST /api/run with 503 and names the mode in the error."""
     url, tmp = server
-    import json as _json
-
-    import urllib.error
-
-    ro = tmp / "ro"
-    ro.mkdir()
-    record = ro / "run-x.json"
-    record.write_text(_json.dumps({"run_id": "run-x"}), encoding="utf-8")
-    # make runs_dir point at a non-writable location: a read-only mount stand-in
-    DashboardHandler.runs_dir = str(ro)
-    import os
-
-    os.chmod(str(ro), 0o555)
-    try:
-        req = urllib.request.Request(
-            f"{url}/api/run",
-            data=b'{"benchmark": "react_basic", "limit": 2}',
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc:
-            urllib.request.urlopen(req, timeout=10)
-        assert exc.value.code == 503
-        assert "READ-ONLY" in exc.value.read().decode("utf-8")
-    finally:
-        os.chmod(str(ro), 0o755)
+    DashboardHandler.runs_dir = str(tmp / "does-not-exist-readonly")
+    req = urllib.request.Request(
+        f"{url}/api/run",
+        data=b'{"benchmark": "react_basic", "limit": 2}',
+        headers={"Content-Type": "application/json"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        urllib.request.urlopen(req, timeout=10)
+    assert exc.value.code == 503
+    assert "READ-ONLY" in exc.value.read().decode("utf-8")
