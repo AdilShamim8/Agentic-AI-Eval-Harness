@@ -180,3 +180,36 @@ runtimes), and visual observability for stakeholders:
 - **Suite Expansion:** Added comprehensive unit tests in `tests/unit/test_web_server.py`.
   Test count increased from 126 → **132 tests, all passing**.
 
+
+---
+
+## 2026-11-30 — The day the docs became code
+
+The session started with a Windows-only CI failure (one test, one
+platform) and ended with the project's self-description becoming as
+machine-checked as its measurements.
+
+The lineage test that failed on Windows was the repo's own convention
+biting a test that asserted native paths against deliberately
+POSIX-normalized output (INC-9/10's rule, restated — the code was right,
+the assertion was platform-dependent).
+
+Then the interview-selection stream: the career kit exists because a
+number you say in an interview should be as verifiable as a number in a
+report. The claims registry followed, and its first run caught two real
+drifts — an unattributed legacy baseline, and docs claiming 132/218 tests
+against a suite of 250+. A tool that pays for itself on run one.
+
+The day's most instructive failure was self-inflicted: a metadata-only
+commit (urls + classifiers) broke `pip install -e .` in CI under PEP 639
+while every local suite stayed green — because nothing local reinstalls
+the package (INC-12). The lesson generalizes: verify with the operation
+that consumes the change, not only the suites that run on top of the old
+state. CI caught it in minutes; now a claims check catches the class in
+seconds.
+
+Also shipped: the OTLP exporter (events were span-shaped from day one —
+promises kept are architecture), process-isolated dashboard execution
+(M5 phase 1), and the malformed-events test that caught a real crash in
+my own converter before any user could. Every one of these is the same
+thesis: the harness is the first customer of its own product.
