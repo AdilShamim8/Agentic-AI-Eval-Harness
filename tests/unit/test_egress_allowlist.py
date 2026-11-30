@@ -11,6 +11,7 @@ OPENAI_BASE_URL. These tests pin the security contract:
 
 import json
 
+from agent_eval_harness.core.schemas import AgentRunOutcome, TestCase, Trajectory
 from agent_eval_harness.evaluators.llm_judge.judge import LiveJudge
 from agent_eval_harness.security.egress import (
     DEFAULT_ALLOWED_JUDGE_HOSTS,
@@ -19,7 +20,26 @@ from agent_eval_harness.security.egress import (
     judge_host,
 )
 
-from tests.unit.test_judge_rubric import _c, _o  # noqa: F401  (shared doubles)
+# Local doubles (do NOT import from a sibling test module: `from tests.unit...`
+# only resolves when the repo root is on sys.path — true under `python -m
+# pytest`, false under CI's script invocation `pytest`, which broke collection
+# in ci runs #89/#90). Every test file in this suite is self-contained.
+
+
+def _c() -> TestCase:
+    return TestCase(
+        id="c",
+        pattern="react",
+        category="normal",
+        task="t",
+        expected={"answer": {"type": "numeric", "value": 1}, "max_steps": 12},
+    )
+
+
+def _o() -> AgentRunOutcome:
+    traj = Trajectory()
+    traj.plan = []
+    return AgentRunOutcome(case_id="c", ok=True, final_answer="1", trajectory=traj)
 
 
 def test_default_allowlist_is_the_documented_endpoint():

@@ -1,6 +1,6 @@
 # INCIDENT LOG — What Broke, How We Found Out, What Changed
 
-Ten incidents, all real, all from this repository's own build and rebuild
+Eleven incidents, all real, all from this repository's own build and rebuild
 sessions. None is hypothetical; each has the artifact trail. The field guide
 lists an incident log among the five depth signals that make a project
 real rather than a demo: *"what broke in operation, how you found out, and
@@ -168,9 +168,33 @@ Format per incident: **Symptom → Diagnosis → Fix → What changed afterward.
 
 ---
 
+## INC-11 · Test module imported a sibling via `tests.unit` — CI's script-mode pytest could not collect it
+*Discovered 2026-11-30, by the raw-tree CI job added the same hour. Severity: CI-blocking (ci runs #89/#90 red).*
+
+- **Symptom:** Within minutes of pushing a new test file, CI failed at
+  collection: `ModuleNotFoundError: No module named 'tests'` — while the full
+  suite passed locally before the push.
+- **Diagnosis:** The new test imported shared doubles with
+  `from tests.unit.test_judge_rubric import _c, _o`. That resolves only when
+  the repo root is on `sys.path` — true under the local `python -m pytest`
+  (which prepends CWD), false under CI's script invocation `pytest -q`.
+  `tests/` is a namespace directory, not an installed package, so the import
+  style itself was the defect; local verification had simply exercised a
+  different interpreter entry point than CI.
+- **Fix:** Made the test file self-contained (local doubles, the same pattern
+  every other test file in the suite already used) and re-verified under BOTH
+  invocation styles (`python -m pytest` and script-mode `pytest -q`, installed
+  and raw tree) before pushing.
+- **What changed:** The raw-tree CI job that caught it stays as the guard;
+  the lesson — verify with the same interpreter entry point CI uses — is
+  recorded here, and every later push in this session was gated on
+  script-mode `pytest -q` locally before push.
+
+---
+
 ## The meta-lesson, honestly stated
 
-Six of ten incidents (1, 3, 6, 7, 9, 10) were found by the platform's own
+Seven of eleven incidents (1, 3, 6, 7, 9, 10, 11) were found by the platform's own
 verification machinery — validation rules, calibration experiments, the
 clean-room validator, and multi-OS CI matrix — not by luck. Two (2, 5) were found because a measured
 number looked wrong next to its neighbor, and two (4, 8) through operational friction. That ratio is the argument for this
