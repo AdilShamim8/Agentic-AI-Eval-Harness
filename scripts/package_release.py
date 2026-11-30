@@ -57,6 +57,7 @@ def main() -> int:
         "Makefile",
         ".env.example",
         "AGENTS.md",
+        "CONTRIBUTING.md",
         "README.md",
         "QUICKSTART.md",
         "SECURITY.md",
@@ -80,6 +81,7 @@ def main() -> int:
     for f in (
         "README.md",
         "QUICKSTART.md",
+        "CONTRIBUTING.md",
         "SECURITY.md",
         "CHANGELOG.md",
         "RUNBOOK.md",
@@ -108,10 +110,17 @@ def main() -> int:
         os.path.join(REPO, "docs"), os.path.join(RELEASE, "docs"), ignore=["__pycache__"]
     )
     n += copy_tree(
+        os.path.join(REPO, "examples"), os.path.join(RELEASE, "examples"), ignore=["__pycache__"]
+    )
+    n += copy_tree(
         os.path.join(REPO, "scripts"), os.path.join(RELEASE, "scripts"), ignore=["__pycache__"]
     )
     n += copy_tree(os.path.join(REPO, "diagrams"), os.path.join(RELEASE, "diagrams"))
     n += copy_tree(os.path.join(REPO, ".github"), os.path.join(RELEASE, "infra", ".github"))
+    # .github at the release root too: the guard tests assert the community
+    # files (CODEOWNERS, issue/PR templates, dependabot) at repo-relative
+    # paths, and the clean-room validator runs the full suite from the tree
+    n += copy_tree(os.path.join(REPO, ".github"), os.path.join(RELEASE, ".github"))
 
     # evaluators/ — the evaluator contract surface for consumers
     os.makedirs(os.path.join(RELEASE, "evaluators"), exist_ok=True)

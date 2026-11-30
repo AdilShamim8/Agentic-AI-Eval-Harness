@@ -28,6 +28,8 @@ SKIP_FILES = {
     ".env.example",
     # intentional fake fixtures exercising the redaction engine:
     "test_security_basics.py",
+    "test_redaction_openai_key.py",
+    "test_redaction_secret_assignment.py",
 }
 ALLOWED_MARKERS = ("EXAMPLE", "REDACTED", "PLACEHOLDER", "<your", "${", "xxxxx", "fixture")
 
