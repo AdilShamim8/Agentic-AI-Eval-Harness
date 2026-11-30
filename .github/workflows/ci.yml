@@ -25,6 +25,8 @@ jobs:
         run: ruff format --check src tests scripts
       - name: Type check (mypy, blocking)
         run: mypy src/agent_eval_harness --ignore-missing-imports
+      - name: Evidence claims (docs vs tree, blocking)
+        run: agent-eval claims
       - name: Unit + integration tests
         run: pytest -m "not agent_eval" tests/unit tests/integration tests/failure_injection
       - name: E2E + CLI tests
