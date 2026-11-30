@@ -34,7 +34,7 @@ rates, and ends with rule-based recommendations.
 ## 4. Compare versions and gate CI (3 min)
 
 ```bash
-agent-eval run --benchmark react_basic --baseline main          # save baseline
+agent-eval baseline save main --run $RUN_ID --author you      # promote a run to a baseline (M2)
 agent-eval run --benchmark react_basic --skill 0.70             # a "new version"
 NEW=$(ls -t evals/runs/*.json | head -1 | xargs basename | cut -d. -f1)
 agent-eval regression $NEW --baseline main     # exit 1 → REGRESSION DETECTED
