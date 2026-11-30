@@ -26,10 +26,12 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Dependency audit (pip-audit)
+      - name: Dependency audit (pip-audit, blocking)
         run: |
           pip install pip-audit
-          pip-audit --skip-editable . || true  # advisories reported, non-blocking v0.1
+          # Roadmap N2: advisories triaged to zero (verified 2026-11-30);
+          # blocking from now on — a new advisory fails CI until triaged.
+          pip-audit --skip-editable .
       - name: Security test suite (sandbox, injection, redaction)
         run: pytest tests/unit/test_security_basics.py tests/integration/test_harness_and_adapters.py -k "security or sandbox or redaction or injection or forbidden or network"
       - name: Adversarial injection evaluation

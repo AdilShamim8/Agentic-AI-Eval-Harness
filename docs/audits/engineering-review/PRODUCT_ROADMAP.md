@@ -16,9 +16,9 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
    eval-gate.yml + security.yml on the pushed commits.
    Impact: closes the last verification gap. Complexity: trivial.
    Security: none. Testing: the workflows themselves.
-2. **Triage pip-audit advisories to zero, then make it blocking** — currently
-   advisory by explicit decision. Complexity: low (dependency bumps).
-   Security: raises the floor. Testing: security.yml.
+2. ~~**Triage pip-audit advisories to zero, then make it blocking**~~ —
+   DONE (2026-11-30): audit ran clean (0 known advisories for the current
+   dependency resolution); security.yml step is now blocking.
 3. **Docker runtime verification** — build the image, run the read-only
    viewer + executor profiles, exercise the 503 path in-container.
    Complexity: low. Security: validates the deployment contract.
