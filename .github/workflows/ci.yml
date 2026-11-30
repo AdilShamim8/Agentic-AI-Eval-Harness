@@ -35,3 +35,18 @@ jobs:
           agent-eval list benchmarks
       - name: Dataset integrity (byte-identical regeneration)
         run: pytest tests/integration/test_runner_e2e.py -k "regenerates"
+
+  # The README guarantees "the raw tree tests green even without pip install".
+  # This job keeps that guarantee verified: no editable install, only the
+  # dev tooling (pytest + PyYAML) every clean clone needs, then the full suite.
+  raw-tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev tooling only (NOT the package)
+        run: pip install pytest pyyaml
+      - name: Full suite on the raw tree (no install)
+        run: pytest -q
