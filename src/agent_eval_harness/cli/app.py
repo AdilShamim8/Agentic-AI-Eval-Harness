@@ -391,6 +391,12 @@ def cmd_lineage(args) -> int:
     ]
     for c in corrupt:
         _err(f"[red]unreadable: {c.get('run_id') or c.get('name')}: {c['error']}[/red]")
+    if getattr(args, "fail_on_orphans", False) and orphans:
+        _err(
+            f"[red]{len(orphans)} orphan run(s) exist — evidence nobody gates "
+            "against; refusing (exit 1)[/red]"
+        )
+        return 1
     return 0
 
 
@@ -891,6 +897,11 @@ def build_parser() -> argparse.ArgumentParser:
     lin.add_argument("--runs", default=None)
     lin.add_argument("--baselines", default=None)
     lin.add_argument("--json", action="store_true")
+    lin.add_argument(
+        "--fail-on-orphans",
+        action="store_true",
+        help="exit 1 when orphan runs exist (evidence nobody gates against)",
+    )
     lin.set_defaults(func=cmd_lineage)
 
     claims = sub.add_parser(
