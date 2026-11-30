@@ -36,9 +36,12 @@ All 16 findings F-01..F-16 (see FINDINGS.md). None remain open.
 2. **Baseline governance** — signed baselines (author, benchmark identity,
    selection digest already recorded); a CLI to re-baseline with diff
    evidence. Complexity: medium. Security: + (repudiation). Testing: unit.
-3. **Experiment lineage** — link runs → baselines → gates → reports in a
-   queryable index (today: files + deterministic ids). Complexity: medium.
-   Security: neutral. Testing: unit + e2e.
+3. ~~**Experiment lineage**~~ — DONE (2026-11-30): `agent-eval lineage`
+   builds a queryable index from the artifacts on disk: every baseline
+   (name, run_id, author, selection identity), every run record, the
+   runs↔baseline comparability LINKS (the gate's own rules: benchmark +
+   case-selection identity), orphan runs nobody gates against, and corrupt
+   files surfaced with errors instead of stopping the scan.
 4. **Dashboard authn/authz if exposure beyond loopback is ever required** —
    today documented single-operator; add tokens + rate limits before any
    multi-user exposure. Complexity: medium. Security: ++. Testing: security suite.

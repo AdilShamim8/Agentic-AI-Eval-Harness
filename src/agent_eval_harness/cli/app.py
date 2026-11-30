@@ -345,6 +345,55 @@ def cmd_baseline(args) -> int:
     return 0
 
 
+def cmd_lineage(args) -> int:
+    """Experiment lineage index (roadmap M3): runs ↔ baselines ↔ comparability."""
+    from agent_eval_harness.regression.lineage import build_lineage_index
+
+    idx = build_lineage_index(
+        args.runs or default_runs_dir(), args.baselines or default_baselines_dir()
+    )
+    if args.json:
+        print(json.dumps(idx, indent=2, sort_keys=True, default=str))
+        return 0
+    rows = []
+    for link in idx["links"]:
+        comparable = link["comparable_run_ids"]
+        rows.append(
+            [
+                link["baseline"],
+                link["benchmark"],
+                link["baseline_run_id"][:12],
+                link["author"] or "(unattributed)",
+                str(len(comparable)),
+                ", ".join(c[:12] for c in comparable[-3:]) or "-",
+            ]
+        )
+    _print_table(
+        "Lineage: baselines ↔ comparable runs",
+        ["Baseline", "Benchmark", "Run", "Author", "Comparable", "Latest 3"],
+        rows,
+    )
+    n_runs = len(idx["runs"])
+    orphans = idx["orphan_run_ids"]
+    _out(
+        f"{n_runs} run record(s), {len(idx['links'])} baseline link(s), "
+        f"{len(orphans)} orphan run(s) (no comparable baseline)"
+    )
+    if orphans:
+        _err(
+            "[yellow]orphan runs — evidence nobody gates against: "
+            + ", ".join(o[:12] for o in orphans[:8])
+            + ("…" if len(orphans) > 8 else "")
+            + "[/yellow]"
+        )
+    corrupt = [r for r in idx["runs"] if "error" in r] + [
+        b for b in idx["baselines"] if "error" in b
+    ]
+    for c in corrupt:
+        _err(f"[red]unreadable: {c.get('run_id') or c.get('name')}: {c['error']}[/red]")
+    return 0
+
+
 def cmd_compare(args) -> int:
     a = _load_run(args.run_a, args.runs or default_runs_dir())
     b = _load_run(args.run_b, args.runs or default_runs_dir())
@@ -753,6 +802,15 @@ def build_parser() -> argparse.ArgumentParser:
     b_df.add_argument("--baselines", default=None)
     b_df.add_argument("--json", action="store_true")
     base.set_defaults(func=cmd_baseline)
+
+    lin = sub.add_parser(
+        "lineage",
+        help="queryable index: runs ↔ baselines ↔ comparability links (roadmap M3)",
+    )
+    lin.add_argument("--runs", default=None)
+    lin.add_argument("--baselines", default=None)
+    lin.add_argument("--json", action="store_true")
+    lin.set_defaults(func=cmd_lineage)
 
     abl = sub.add_parser("ablate", help="harness ablation study")
     abl.add_argument("--benchmark", required=True)
