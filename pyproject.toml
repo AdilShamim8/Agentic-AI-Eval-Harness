@@ -22,7 +22,7 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 dependencies = [
-    "PyYAML>=6.0",
+    "PyYAML>=6.0.4",
 ]
 
 [project.urls]
