@@ -34,7 +34,7 @@ Documentation = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness/blob/mai
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
+    "pytest>=9.2.0",
     "ruff>=0.6",
     "mypy>=2.4.1",
 ]
