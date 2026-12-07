@@ -35,7 +35,7 @@ Documentation = "https://github.com/AdilShamim8/Agentic-AI-Eval-Harness/blob/mai
 [project.optional-dependencies]
 dev = [
     "pytest>=9.2.0",
-    "ruff>=0.6",
+    "ruff>=0.17.6",
     "mypy>=2.4.1",
 ]
 live-judge = []  # live judge uses stdlib urllib; no extra deps needed
