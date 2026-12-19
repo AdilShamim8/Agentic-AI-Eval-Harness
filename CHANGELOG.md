@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.3.0 — 2026-12-19 production-readiness upgrade + final audit
+
+The evaluation platform upgrade: independent state-based evaluation,
+systematic error analysis, tau-bench reliability metrics, and the
+research/audit evidence chain. All numbers below are measured, not claimed.
+
+### Added
+- Independent stateful business-task suite (`ticketing_stateful`, 40 cases):
+  success is final STORE STATE equality (tau-bench-style) — the answer-string
+  blind spot of the 5 pattern suites is now covered by an evidence source
+  whose gold is computed by executing ops through the real store tool,
+  independent of the reference agent's parser (finding F-001). Includes
+  multi-turn session cases (prior-turn state persisted via
+  `context.prior_turn`).
+- `state_success` evaluator (21 evaluators total): exact final-state
+  equality on the case's declared key projection; unrelated store keys
+  cannot poison a case.
+- Systematic error-analysis module (`agent_eval_harness.analysis`): versioned
+  15-dimension failure taxonomy (13 brief dimensions + NIST AI 600-1-aligned
+  confabulation and abstention), sanitized trace ingestion, stratified
+  representative-failure selection (evaluator/infra shapes first),
+  taxonomy-version-gated label store, and promote-to-regression-case that
+  emits a REVIEW PATCH, never an automatic dataset write.
+- `agent-eval analyze` / `agent-eval promote` CLI commands.
+- pass^k reliability metric (tau-bench, arXiv:2406.12045) in the trials
+  path: fraction of cases passing EVERY one of the first k trials, plus
+  per-case success distribution; missing verdicts count as failures.
+- Judge bias probes (MT-Bench family): position/order-reversal, verbosity,
+  repeated-judgment consistency, self-preference/format-vs-content,
+  confident-wrong vs hedged-correct — five tests against the shipped
+  rubric judge.
+- Dataset manifest schema v2: per-suite provenance (source, license,
+  purpose); the generator now emits v2 natively (one regeneration command
+  reproduces the entire tracked dataset state, ticketing included).
+- Research evidence chain: `SOURCE_REGISTER.md` (per-source access stamps —
+  all four O'Reilly books verified INACCESSIBLE/403 and recorded as such),
+  `BOOK_TO_IMPLEMENTATION.md`, `FRAMEWORK_COMPARISON.md`, and the
+  `FINDINGS-2026-12.md` audit register with a prioritized backlog.
+
+### Fixed
+- Evidence-claims registry desync after the dependabot PyYAML bump (CI run
+  241 failure): registry constant + docs row + fixture literals now move
+  together (PyYAML>=6.0.4).
+- Clean-room-found test-count drift: TESTS_COLLECTED/README synced to the
+  actually-collected 392 (the claims-sync discipline enforced again).
+- Manifest regeneration downgrade: `generate_datasets.py` now emits the v2
+  schema with ticketing + provenance (a regeneration no longer silently
+  drops the suite entry).
+
+### Verified (this release's evidence)
+- 392 tests pass (`make test`), 17/17 evidence claims verified, all
+  benchmarks VALID, remote CI green (ci/eval-gate/security) on the release
+  candidate commit.
+- Statistics independently cross-validated against scipy references:
+  Wilson CI, exact McNemar, Cohen's kappa, pass^k (edge cases included).
+- Evaluation-integrity probes: broken agent scores 0%; big regression is
+  blocked (GATE FAIL, exit 1); incompatible/insufficient comparisons fail
+  closed; evaluator errors stay classified separately from agent failures.
+- FDE 16-step acceptance workflow executed end-to-end on a clean
+  environment (baseline -> deliberate regression -> blocked gate ->
+  analysis -> targeted fix -> gate PASS).
+- Clean-room validation: fresh venv + worktree, sdist/wheel build and
+  wheel-install + validate OK, Docker multi-stage non-root image.
+
+### Known limitations (unchanged, honestly labeled)
+- Live-judge measurements: BLOCKED (no authorized endpoint in this
+  environment; never faked). Single-annotator calibration: BLOCKED for
+  external humans; workflow in place.
+- Real-framework adapter validation (LangGraph/CrewAI/OpenAI SDK): BLOCKED
+  offline — stub-tested with the status honestly recorded in adapter
+  headers.
+- pass^k on the scripted backend matches mean pass rate by contract
+  (deterministic model); it becomes informative with live/sampled agents.
+
 ## Unreleased — 2026-11-30 roadmap follow-ups
 
 Audit roadmap execution (see `docs/audits/engineering-review/PRODUCT_ROADMAP.md`);
