@@ -44,7 +44,7 @@ GOLDEN_CASES_PER_PATTERN = 56
 GOLDEN_PATTERNS = 6
 BENCHMARKS_REGISTERED = 8
 EVALUATORS_REGISTERED = 21
-TESTS_COLLECTED = 385
+TESTS_COLLECTED = 392
 INCIDENTS_DOCUMENTED = 12
 DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
@@ -400,6 +400,8 @@ def _check_doc_links(root: Path) -> tuple[bool, str]:
     targets = [root / "README.md", root / "QUICKSTART.md"]
     targets += sorted((root / "docs" / "career").glob("*.md"))
     targets += sorted((root / "docs" / "fde").glob("*.md"))
+    # submission package (final audit): its relative links must resolve too
+    targets += sorted((root / "docs").glob("*.md"))
     pattern = _MD_LINK_RE
     for doc in targets:
         if not doc.is_file():

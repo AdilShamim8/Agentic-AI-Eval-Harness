@@ -25,8 +25,10 @@ def cli(*args, cwd=REPO):
 
 
 def test_cli_version_and_list():
+    from agent_eval_harness import __version__
+
     r = cli("--version")
-    assert r.returncode == 0 and "0.2.1" in r.stdout
+    assert r.returncode == 0 and __version__ in r.stdout
     r = cli("list", "benchmarks")
     assert r.returncode == 0 and "react_basic" in r.stdout
     r = cli("list", "evaluators")

@@ -1,4 +1,4 @@
-# Architecture — agent-eval-harness v0.2.1
+# Architecture — agent-eval-harness v0.3.0 (0.2.1 sections retained below as history)
 
 Diagrams in `diagrams/*.mmd` (Mermaid, render natively on GitHub):
 - [`diagrams/architecture.mmd`](../diagrams/architecture.mmd): System components, clients, pipeline, harness layers, and observability.
