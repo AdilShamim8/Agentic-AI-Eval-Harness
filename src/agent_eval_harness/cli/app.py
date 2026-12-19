@@ -656,6 +656,72 @@ def cmd_info(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# analyze / promote — systematic error analysis (brief §10, backlog B-08)
+# ---------------------------------------------------------------------------
+
+
+def cmd_analyze(args) -> int:
+    """Import a sanitized run artifact and surface representative failures."""
+    from agent_eval_harness.analysis.traces import (
+        case_summaries_from_run,
+        select_representative,
+    )
+    from agent_eval_harness.analysis.taxonomy import TAXONOMY_VERSION, dimensions_documentation
+
+    runs_dir = getattr(args, "runs", None) or default_runs_dir()
+    rec = _load_run(args.run_id, runs_dir)
+    payload = json.loads(dumps({k: v for k, v in rec.__dict__.items()}) or "{}")
+    summaries = case_summaries_from_run(payload)
+    failures = [s for s in summaries if not s.passed]
+    picked = select_representative(summaries, per_shape=args.per_shape)
+    out = {
+        "run_id": payload.get("run_id", args.run_id),
+        "cases": len(summaries),
+        "failures": len(failures),
+        "representative_failures": [
+            {
+                "case_id": s.case_id,
+                "failure_class": s.failure_class,
+                "failed_evaluators": s.failed_evaluators,
+                "final_answer": s.final_answer[:120],
+            }
+            for s in picked
+        ],
+        "taxonomy_version": TAXONOMY_VERSION,
+        "dimensions": dimensions_documentation(),
+    }
+    if getattr(args, "json", False):
+        print(dumps(out))
+    else:
+        print(f"run {out['run_id']}: {out['failures']}/{out['cases']} failures")
+        for s in picked:
+            print(
+                f"  - {s.case_id} [{s.failure_class}] "
+                f"failed evaluators: {', '.join(s.failed_evaluators) or '(none)'}"
+            )
+        print(f"taxonomy dimensions: {len(out['dimensions'])} (version {out['taxonomy_version']})")
+    return 0
+
+
+def cmd_promote(args) -> int:
+    """Emit a regression-case candidate patch for one labeled failing case."""
+    from agent_eval_harness.analysis.labels import load_labels, promote_to_regression_case
+    from agent_eval_harness.analysis.traces import case_summaries_from_run
+
+    runs_dir = getattr(args, "runs", None) or default_runs_dir()
+    rec = _load_run(args.run_id, runs_dir)
+    payload = json.loads(dumps({k: v for k, v in rec.__dict__.items()}) or "{}")
+    labels = load_labels(args.labels)
+    summaries = case_summaries_from_run(payload)
+    target = [s for s in summaries if s.case_id == args.case_id]
+    if not target:
+        raise InfraError(f"case '{args.case_id}' not found in run {args.run_id}")
+    patch = promote_to_regression_case(target[0], labels)
+    print(dumps(patch))
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # status — operator one-glance health view (FDE handover: what ops checks)
 # ---------------------------------------------------------------------------
 
@@ -961,6 +1027,33 @@ def build_parser() -> argparse.ArgumentParser:
     info.add_argument("run_id")
     info.add_argument("--runs", default=None, help="path to runs directory")
     info.set_defaults(func=cmd_info)
+
+    ana = sub.add_parser(
+        "analyze",
+        help="systematic error analysis: representative failures of a run (brief §10)",
+    )
+    ana.add_argument("run_id")
+    ana.add_argument(
+        "--runs", default=None, help="path to runs directory (default: evals/runs)"
+    )
+    ana.add_argument(
+        "--per-shape",
+        type=int,
+        default=3,
+        help="max examples per distinct failure shape (default: 3)",
+    )
+    ana.add_argument("--json", action="store_true", help="machine-readable output")
+    ana.set_defaults(func=cmd_analyze)
+
+    pro = sub.add_parser(
+        "promote",
+        help="emit a regression-case candidate patch for one labeled failing case",
+    )
+    pro.add_argument("run_id")
+    pro.add_argument("case_id")
+    pro.add_argument("--labels", required=True, help="path to the label store JSON")
+    pro.add_argument("--runs", default=None, help="path to runs directory")
+    pro.set_defaults(func=cmd_promote)
 
     status = sub.add_parser(
         "status", help="operator health view: latest runs vs baseline, datasets, judge"
