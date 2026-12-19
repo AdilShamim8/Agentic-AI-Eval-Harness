@@ -400,6 +400,8 @@ def _check_doc_links(root: Path) -> tuple[bool, str]:
     targets = [root / "README.md", root / "QUICKSTART.md"]
     targets += sorted((root / "docs" / "career").glob("*.md"))
     targets += sorted((root / "docs" / "fde").glob("*.md"))
+    # submission package (final audit): its relative links must resolve too
+    targets += sorted((root / "docs").glob("*.md"))
     pattern = _MD_LINK_RE
     for doc in targets:
         if not doc.is_file():

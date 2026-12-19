@@ -1,0 +1,85 @@
+# Submission architecture — v0.3.0 (matches the shipped tree)
+
+> This diagram reflects actual implementation: every box below names real
+> modules under `src/agent_eval_harness/` (see docs/ARCHITECTURE.md for the
+> narrative form and `diagrams/*.mmd` for the full set).
+
+```mermaid
+flowchart TB
+    subgraph agents
+        A1[react / plan_execute / supervisor / swarm / map_reduce]
+        A2[adapters: langgraph / crewai / openai_agents<br/>gateway-mediated; stub-tested, labeled]
+    end
+    subgraph harness[execution harness]
+        E1[ToolGateway<br/>permissions - limits - retries - faults]
+        E2[Environment<br/>per-case store reset + prior-turn seeding]
+        E3[Ablation controls]
+        G1[network guard<br/>egress allowlist for judge]
+    end
+    subgraph data[dataset registry]
+        D1[5 pattern suites x 56<br/>byte-identical regeneration]
+        D2[ticketing stateful suite x 40<br/>state-based gold, multi-turn]
+        D3[manifest v2<br/>provenance + sha256 per suite]
+    end
+    subgraph evals[evaluator registry - 21]
+        V1[deterministic outcome + tools<br/>incl. state_success]
+        V2[trajectory / behavior]
+        V3[rubric judge + LiveJudge<br/>egress allowlist, recorded fallback]
+    end
+    subgraph stats[metrics + statistics]
+        S1[Wilson CI / bootstrap / exact McNemar / kappa]
+        S2[pass^k per-case reliability]
+    end
+    subgraph gate[regression gate]
+        R1[thresholds configs/gates.yaml]
+        R2[fail-closed: insufficient / incompatible refused]
+        R3[baseline governance + lineage]
+    end
+    subgraph ops[artifacts + observability]
+        O1[run records + events.jsonl]
+        O2[OTLP/HTTP export]
+        O3[error analysis: taxonomy - labels - promote]
+        O4[dashboard: localhost read-only viewer + REST]
+    end
+
+    A1 --> E1
+    A2 --> E1
+    E2 --> A1
+    D1 --> E2
+    D2 --> E2
+    D3 --> D1
+    D3 --> D2
+    E1 --> V1
+    E1 --> V2
+    E1 --> V3
+    G1 -.authorizes judge only.-> V3
+    V1 --> S1
+    V2 --> S1
+    V3 --> S1
+    S1 --> R1
+    S2 --> R1
+    R1 --> R2
+    R2 --> R3
+    E2 --> O1
+    O1 --> O2
+    O1 --> O3
+    O1 --> O4
+    R3 --> O4
+```
+
+Reading notes (all verifiable in the tree):
+
+- **Adapters** — `agents/adapters/*.py`; doubles are labeled; real-framework
+  support marked "Not measured yet".
+- **Gateway** — `harness/gateway.py`; the network guard lives in
+  `security/egress.py` and only lifts for the authorized judge phase.
+- **Datasets** — `datasets/` + `registry/datasets.py` validation; manifest
+  v2 with per-suite provenance.
+- **Evaluators** — `evaluators/` (21 registered; `state_success` is the
+  τ-bench-style final-state equality check).
+- **Statistics** — `metrics/aggregation.py`, `comparison/compare.py`,
+  `runner/experiments.py` (pass^k, kappa).
+- **Gate** — `regression/engine.py` (fail-closed) + `regression/`
+  governance/lineage; thresholds in `configs/gates.yaml`.
+- **Ops** — `observability/` (events + OTLP), `analysis/` (error analysis),
+  `web/server.py` (dashboard; refuses execution in read-only mode).
