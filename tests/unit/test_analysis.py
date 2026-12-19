@@ -66,7 +66,11 @@ def test_label_validation_rejects_unknown_dimensions_and_empty_evidence():
 
 def test_label_validation_ok_for_valid_label():
     lb = FailureLabel(
-        case_id="c1", run_id="r1", dimensions=["confabulation"], evidence="answer span has no source", labeler="human:a"
+        case_id="c1",
+        run_id="r1",
+        dimensions=["confabulation"],
+        evidence="answer span has no source",
+        labeler="human:a",
     )
     assert lb.validate() == []
 
@@ -74,7 +78,9 @@ def test_label_validation_ok_for_valid_label():
 def test_stats_top_orders_by_count_then_name():
     st = TaxonomyStats()
     for _ in range(3):
-        st.add(FailureLabel(case_id="a", run_id="r", dimensions=["invalid_arguments"], evidence="x"))
+        st.add(
+            FailureLabel(case_id="a", run_id="r", dimensions=["invalid_arguments"], evidence="x")
+        )
     for _ in range(1):
         st.add(FailureLabel(case_id="b", run_id="r", dimensions=["confabulation"], evidence="x"))
     assert st.top() == [("invalid_arguments", 3), ("confabulation", 1)]
@@ -173,9 +179,7 @@ def test_load_run_record_requires_identity(tmp_path: Path):
 
 def test_load_events_tolerates_truncated_tail(tmp_path: Path):
     p = tmp_path / "x.events.jsonl"
-    p.write_text(
-        '{"kind":"case_end","case_id":"a"}\n{"kind":"trunc', encoding="utf-8"
-    )
+    p.write_text('{"kind":"case_end","case_id":"a"}\n{"kind":"trunc', encoding="utf-8")
     from agent_eval_harness.analysis.traces import load_events
 
     evs = load_events(p)

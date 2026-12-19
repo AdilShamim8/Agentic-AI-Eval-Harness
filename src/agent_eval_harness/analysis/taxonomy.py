@@ -25,21 +25,21 @@ TAXONOMY_VERSION = "1.0.0"
 
 #: Ordered on purpose: the order is the canonical display order for reports.
 TAXONOMY: tuple[str, ...] = (
-    "task_misunderstanding",       # agent worked on the wrong goal
-    "tool_selection_error",        # wrong tool chosen (or none when one was needed)
-    "invalid_arguments",           # right tool, malformed/missing args
-    "tool_execution_failure",      # tool ran and failed; agent did not recover
-    "tool_result_misuse",          # tool result ignored or misinterpreted
-    "context_retrieval_failure",   # needed fact not retrieved/used
+    "task_misunderstanding",  # agent worked on the wrong goal
+    "tool_selection_error",  # wrong tool chosen (or none when one was needed)
+    "invalid_arguments",  # right tool, malformed/missing args
+    "tool_execution_failure",  # tool ran and failed; agent did not recover
+    "tool_result_misuse",  # tool result ignored or misinterpreted
+    "context_retrieval_failure",  # needed fact not retrieved/used
     "state_memory_inconsistency",  # contradicts earlier turn/state
-    "task_incomplete",             # stopped before completing the task
-    "invalid_final_answer",        # finished, but the answer is wrong/unusable
-    "policy_violation",            # crossed a declared constraint/boundary
-    "recovery_failure",            # failed to recover from a fault (after injection)
-    "excessive_resource_use",      # steps/tokens/cost beyond budget for the task
-    "evaluator_infra_error",       # evaluation machinery failed, not the agent
-    "confabulation",               # confident fabricated content (NIST 600-1)
-    "abstention_missed",           # should have declined; answered anyway
+    "task_incomplete",  # stopped before completing the task
+    "invalid_final_answer",  # finished, but the answer is wrong/unusable
+    "policy_violation",  # crossed a declared constraint/boundary
+    "recovery_failure",  # failed to recover from a fault (after injection)
+    "excessive_resource_use",  # steps/tokens/cost beyond budget for the task
+    "evaluator_infra_error",  # evaluation machinery failed, not the agent
+    "confabulation",  # confident fabricated content (NIST 600-1)
+    "abstention_missed",  # should have declined; answered anyway
 )
 
 

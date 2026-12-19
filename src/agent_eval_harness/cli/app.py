@@ -1033,9 +1033,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="systematic error analysis: representative failures of a run (brief §10)",
     )
     ana.add_argument("run_id")
-    ana.add_argument(
-        "--runs", default=None, help="path to runs directory (default: evals/runs)"
-    )
+    ana.add_argument("--runs", default=None, help="path to runs directory (default: evals/runs)")
     ana.add_argument(
         "--per-shape",
         type=int,

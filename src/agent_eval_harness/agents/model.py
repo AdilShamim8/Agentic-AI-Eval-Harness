@@ -164,7 +164,9 @@ def _understand_core(task: str, context: dict[str, Any] | None = None) -> TaskUn
                 )
             elif om.group(3):
                 actions.append(
-                    Action("tool", "store_set", {"key": f"tickets.{om.group(3)}", "value": "closed"})
+                    Action(
+                        "tool", "store_set", {"key": f"tickets.{om.group(3)}", "value": "closed"}
+                    )
                 )
         if actions:
             u.actions = actions

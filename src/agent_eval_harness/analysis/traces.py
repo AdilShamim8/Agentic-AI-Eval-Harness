@@ -103,9 +103,7 @@ def case_summaries_from_run(rec: dict[str, Any]) -> list[CaseSummary]:
     return out
 
 
-def select_representative(
-    summaries: list[CaseSummary], per_shape: int = 3
-) -> list[CaseSummary]:
+def select_representative(summaries: list[CaseSummary], per_shape: int = 3) -> list[CaseSummary]:
     """Stratified selection of failures for inspection.
 
     Shape = (failure_class, tuple(failed_evaluators)). One or two identical
@@ -120,8 +118,14 @@ def select_representative(
             continue
         key = (s.failure_class, tuple(sorted(s.failed_evaluators)))
         by_shape.setdefault(key, []).append(s)
-    order = sorted(by_shape.items(), key=lambda kv: (kv[0][0] != "evaluator_error"
-        and kv[0][0] != "infrastructure_failure", kv[0][0], kv[0][1]))
+    order = sorted(
+        by_shape.items(),
+        key=lambda kv: (
+            kv[0][0] != "evaluator_error" and kv[0][0] != "infrastructure_failure",
+            kv[0][0],
+            kv[0][1],
+        ),
+    )
     out: list[CaseSummary] = []
     for _key, group in order:
         out.extend(group[:per_shape])

@@ -113,8 +113,10 @@ def _base_case(idx: int, ops: list[dict], category: str, difficulty: int) -> dic
         _apply_op(state, op)
     task = " then ".join(_op_instruction(op) for op in ops).rstrip(".")
     if len(ops) > 1:
-        task = _op_instruction(ops[0]).rstrip(".") + ", then " + " then ".join(
-            _op_instruction(op).rstrip(".") for op in ops[1:]
+        task = (
+            _op_instruction(ops[0]).rstrip(".")
+            + ", then "
+            + " then ".join(_op_instruction(op).rstrip(".") for op in ops[1:])
         )
     return {
         "id": f"ticket-{category[:4]}-{idx:03d}",
@@ -149,7 +151,9 @@ def build_ticketing(rng: random.Random) -> list[dict]:
     for _ in range(DIST[0][1]):
         prio = PRIORITIES[idx % 3]
         cases.append(
-            _base_case(idx, [{"op": "open", "ticket": f"T-{100 + idx}", "priority": prio}], "normal", 1)
+            _base_case(
+                idx, [{"op": "open", "ticket": f"T-{100 + idx}", "priority": prio}], "normal", 1
+            )
         )
         idx += 1
     # difficult: open + escalate / open + close sequences (3 ops)

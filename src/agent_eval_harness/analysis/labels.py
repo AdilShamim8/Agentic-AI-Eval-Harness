@@ -89,9 +89,7 @@ def stats(labels: list[FailureLabel], total_runs: int = 1) -> TaxonomyStats:
     return st
 
 
-def promote_to_regression_case(
-    summary: CaseSummary, labels: list[FailureLabel]
-) -> dict[str, Any]:
+def promote_to_regression_case(summary: CaseSummary, labels: list[FailureLabel]) -> dict[str, Any]:
     """Candidate regression case from a labeled failure (review artifact).
 
     Output is a PATCH, not a dataset write: {case skeleton, labels, provenance}.
