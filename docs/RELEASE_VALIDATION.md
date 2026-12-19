@@ -42,13 +42,12 @@ codes, and outcomes below are the actual session record.
 - **Post-merge**: see the "Post-merge verification" section below — the
   merge to main is re-verified via the API before the audit closed.
 
-## Post-merge verification
+## Post-merge verification (executed 2026-12-19)
 
-Recorded after the final push (commands run by the auditor):
-
-- `git rev-parse origin/main` = merge commit
-- workflows ci/eval-gate/security on that SHA: status/conclusion recorded
-  in the final response (all `success` at close of audit).
+- `git rev-parse origin/main` = `1988a15` (merge commit, audit branch
+  merged with --no-ff, authored by Adil Shamim)
+- GitHub API on `1988a15`: ci **completed success**, eval-gate **completed
+  success**, security **completed success**.
 
 ## Verdict
 
