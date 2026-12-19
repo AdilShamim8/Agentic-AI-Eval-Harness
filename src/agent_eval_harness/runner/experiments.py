@@ -230,6 +230,7 @@ def run_repro(
     byte_identical = None
     if not vary_seed and repeats >= 2:
         byte_identical = _semantic(records[0]) == _semantic(records[1])
+    pass_k = pass_at_k(records)
     return {
         "benchmark": benchmark,
         "repeats": repeats,
@@ -240,7 +241,40 @@ def run_repro(
         "target_met": spread * 100 <= 2.0,
         "byte_identical_same_seed": byte_identical,
         "semantically_identical_same_seed": byte_identical,  # precise name; legacy key kept for JSON consumers
+        "pass_at_k": pass_k,
         "run_ids": run_ids,
+    }
+
+
+def pass_at_k(records: list[Any], k: int | None = None) -> dict[str, Any]:
+    """τ-bench reliability metric (arXiv:2406.12045): does the agent succeed
+    CONSISTENTLY across repeated trials of the same task?
+
+    pass^k = fraction of cases that passed in EVERY one of the first k trials.
+    Mean pass-rate hides flakiness; pass^1 == mean, pass^k -> 0 when any trial
+    fails. Per-case success distribution included for slice analysis.
+    """
+    if not records:
+        return {"k": 0, "pass_k": None, "per_case": {}}
+    kk = k if k is not None else len(records)
+    recs = records[:kk]
+    per_case: dict[str, list[bool]] = {}
+    for rec in recs:
+        for v in rec.verdicts:
+            per_case.setdefault(v.case_id, []).append(bool(v.passed))
+    trials_per_case = len(recs)
+    all_pass = 0
+    for cid, trials in per_case.items():
+        if len(trials) == trials_per_case and all(trials):
+            all_pass += 1
+    return {
+        "k": kk,
+        "pass_k": round(all_pass / len(per_case), 4) if per_case else None,
+        "mean_pass_rate": round(sum(r.pass_rate for r in recs) / len(recs), 4),
+        "cases": len(per_case),
+        "per_case_success_rate": {
+            cid: round(sum(t) / len(t), 4) for cid, t in sorted(per_case.items())
+        },
     }
 
 
