@@ -1,0 +1,37 @@
+benchmark:
+  name: ticketing_stateful
+  version: "1.0"
+  pattern: react
+  description: >
+    Independent stateful business-task suite (customer-support ticketing):
+    success is final STORE STATE equality (tau-bench-style), not answer
+    string match. 40 cases: normal/difficult/edge/multi_turn/adversarial/
+    failure_inducing. Independent evidence source (F-001): task gold is
+    computed by executing ops through the real store tool, not by the
+    generator regex shared with the reference agent.
+
+agent: builtin:react
+
+dataset:
+  path: datasets/ticketing/golden.jsonl
+
+evaluators:
+  - state_success
+  - tool_selection
+  - termination
+  - tool_efficiency
+  - loop_detection
+
+thresholds:
+  overall_pass_rate: 0.8
+  state_success: 0.85
+  tool_selection: 0.8
+  termination: 0.9
+  tool_efficiency: 0.7
+  loop_detection: 0.9
+
+execution:
+  ablation: full
+
+gates:
+  pass_rate_max_regression: 0.05

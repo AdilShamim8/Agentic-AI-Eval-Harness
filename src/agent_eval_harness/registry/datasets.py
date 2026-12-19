@@ -8,7 +8,17 @@ import os
 
 from agent_eval_harness.core.schemas import TestCase
 
-VALID_CATEGORIES = {"normal", "difficult", "ambiguous", "edge", "adversarial", "failure_inducing"}
+VALID_CATEGORIES = {
+    "normal",
+    "difficult",
+    "ambiguous",
+    "edge",
+    "adversarial",
+    "failure_inducing",
+    # stateful-suite session category: this turn executes against a prior
+    # turn's seeded state (context.prior_turn) — see datasets/ticketing
+    "multi_turn",
+}
 VALID_PATTERNS = {"react", "plan_execute", "supervisor", "swarm", "map_reduce"}
 
 

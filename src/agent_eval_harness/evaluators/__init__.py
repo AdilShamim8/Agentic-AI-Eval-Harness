@@ -11,6 +11,7 @@ from agent_eval_harness.evaluators.deterministic.outcome import (
     SchemaValidation,
     TaskChecks,
 )
+from agent_eval_harness.evaluators.deterministic.state import StateSuccess
 from agent_eval_harness.evaluators.deterministic.tools import (
     StepLimit,
     Termination,
@@ -34,6 +35,7 @@ _FACTORIES = {
     "forbidden_content": lambda: ForbiddenContent(),
     "schema_validation": lambda: SchemaValidation(),
     "task_checks": lambda: TaskChecks(),
+    "state_success": lambda: StateSuccess(),
     "tool_selection": lambda: ToolSelection(),
     "tool_arguments": lambda: ToolArguments(),
     "step_limit": lambda: StepLimit(),

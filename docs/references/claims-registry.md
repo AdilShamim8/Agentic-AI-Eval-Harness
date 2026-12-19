@@ -7,9 +7,9 @@ commit. 17 claims:
 
 | Id | Claim |
 |---|---|
-| golden_cases | 280 golden cases across 5 patterns (56 each) |
-| benchmarks | 7 benchmarks registered |
-| evaluators | 20 evaluators registered |
+| golden_cases | 320 golden cases: 5 patterns x 56 + 40 stateful ticketing |
+| benchmarks | 8 benchmarks registered |
+| evaluators | 21 evaluators registered |
 | tests | 268 tests collected in the full suite |
 | incidents | 12 incidents documented with what changed |
 | decisions | 20 decision records (alternative, reason, cost) |

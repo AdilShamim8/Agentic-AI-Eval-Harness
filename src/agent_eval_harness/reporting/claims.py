@@ -39,12 +39,12 @@ from typing import Any
 
 import yaml
 
-GOLDEN_CASES_TOTAL = 280
+GOLDEN_CASES_TOTAL = 320
 GOLDEN_CASES_PER_PATTERN = 56
-GOLDEN_PATTERNS = 5
-BENCHMARKS_REGISTERED = 7
-EVALUATORS_REGISTERED = 20
-TESTS_COLLECTED = 369
+GOLDEN_PATTERNS = 6
+BENCHMARKS_REGISTERED = 8
+EVALUATORS_REGISTERED = 21
+TESTS_COLLECTED = 380
 INCIDENTS_DOCUMENTED = 12
 DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
@@ -122,10 +122,18 @@ def _check_golden_cases(root: Path) -> tuple[bool, str]:
     for golden in sorted(datasets.glob("*/golden.jsonl")):
         counts.append(_count_lines(golden))
     total = sum(counts)
-    per_ok = all(c == GOLDEN_CASES_PER_PATTERN for c in counts)
-    ok = len(counts) == GOLDEN_PATTERNS and total == GOLDEN_CASES_TOTAL and per_ok
+    # 5 pattern suites of 56 + the independent 40-case ticketing suite
+    pattern_counts = [c for c in counts if c == GOLDEN_CASES_PER_PATTERN]
+    stateful_counts = [c for c in counts if c != GOLDEN_CASES_PER_PATTERN]
+    ok = (
+        len(pattern_counts) == 5
+        and total == GOLDEN_CASES_TOTAL
+        and len(counts) == GOLDEN_PATTERNS
+        and sum(stateful_counts) == 40
+    )
     return ok, (
-        f"{len(counts)} pattern(s), {total} case(s)" + ("" if per_ok else f", per-pattern {counts}")
+        f"{len(counts)} dataset(s), {total} case(s)"
+        f" (5 x {GOLDEN_CASES_PER_PATTERN} patterns + {sum(stateful_counts)} stateful)"
     )
 
 
@@ -420,9 +428,9 @@ def build_claims_report(root: Path | None = None, *, collect: bool = True) -> di
     checks: list[tuple[str, str, str, bool, str]] = [
         (
             "golden_cases",
-            f"{GOLDEN_CASES_TOTAL} golden cases across {GOLDEN_PATTERNS} patterns"
-            f" ({GOLDEN_CASES_PER_PATTERN} each)",
-            f"{GOLDEN_CASES_TOTAL} cases / {GOLDEN_PATTERNS} x {GOLDEN_CASES_PER_PATTERN}",
+            f"{GOLDEN_CASES_TOTAL} golden cases: 5 patterns x {GOLDEN_CASES_PER_PATTERN} "
+            "+ 40 stateful ticketing cases",
+            f"{GOLDEN_CASES_TOTAL} cases / 5 x {GOLDEN_CASES_PER_PATTERN} + 40 ticketing",
             *_check_golden_cases(root),
         ),
         (

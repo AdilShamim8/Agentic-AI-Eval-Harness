@@ -425,6 +425,16 @@ def clock_now(args: dict[str, Any]) -> ToolResult:
     return _ok({"simulated_epoch": 1770000000 + step, "unit": "s"})
 
 
+def case_store_snapshot() -> dict[str, Any]:
+    """Read-only copy of the per-case store (state-based success checks).
+
+    The ticketing/stateful-business suite grades what the agent LEFT BEHIND
+    (tau-bench-style state equality), not what it SAID. Shallow copy so later
+    writes cannot mutate an already-taken snapshot.
+    """
+    return dict(_CASE_STORE)
+
+
 WEB_PAGES: dict[str, str] = {
     "fixture://reports/q3": "Q3 revenue was 4.2 million dollars, up 11 percent "
     "quarter over quarter. Q3 headcount was 310. Churn fell "

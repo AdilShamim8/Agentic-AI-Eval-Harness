@@ -28,7 +28,10 @@ def _fixture_repo(root: Path) -> None:
     for pattern in ("react", "plan_execute", "supervisor", "swarm", "map_reduce"):
         case = json.dumps({"id": "c1", "task": "do it"})
         _write(root / "datasets" / pattern / "golden.jsonl", (case + "\n") * 56)
-    for i in range(7):
+    # the independent stateful ticketing suite (40 cases) completes the 320
+    case = json.dumps({"id": "c1", "task": "open ticket"})
+    _write(root / "datasets" / "ticketing" / "golden.jsonl", (case + "\n") * 40)
+    for i in range(8):
         _write(root / "benchmarks" / f"b{i}.yaml", "name: bench\nversion: '1.0'\n")
     incidents = "\n".join(f"## INC-{n} title" for n in range(1, 13))
     _write(root / "INCIDENTS.md", f"# log\n\n{incidents}\n")

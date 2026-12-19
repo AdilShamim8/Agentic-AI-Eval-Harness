@@ -24,17 +24,56 @@
       "cases": 56,
       "path": "datasets/swarm/golden.jsonl",
       "sha256": "b70443229ac78d968639285b1085ac372a48818a0296bde26fbfa408c370cede"
+    },
+    "ticketing": {
+      "cases": 40,
+      "path": "datasets/ticketing/golden.jsonl",
+      "sha256": "fa3734a29af1f152040632dbb6804a7a8a99cb6cb61fa4fa3aefdd20a05424b4"
     }
   },
   "generated_at": "2026-09-12",
   "generator_version": "1.0.0",
+  "manifest_schema_version": "2",
   "master_seed": 20260912,
+  "provenance": {
+    "map_reduce": {
+      "license": "MIT (project)",
+      "purpose": "pattern regression suite",
+      "source": "synthetic (generator v1.0.0, master seed 20260912)"
+    },
+    "plan_execute": {
+      "license": "MIT (project)",
+      "purpose": "pattern regression suite",
+      "source": "synthetic (generator v1.0.0, master seed 20260912)"
+    },
+    "react": {
+      "license": "MIT (project)",
+      "purpose": "pattern regression suite",
+      "source": "synthetic (generator v1.0.0, master seed 20260912)"
+    },
+    "supervisor": {
+      "license": "MIT (project)",
+      "purpose": "pattern regression suite",
+      "source": "synthetic (generator v1.0.0, master seed 20260912)"
+    },
+    "swarm": {
+      "license": "MIT (project)",
+      "purpose": "pattern regression suite",
+      "source": "synthetic (generator v1.0.0, master seed 20260912)"
+    },
+    "ticketing": {
+      "license": "MIT (project)",
+      "purpose": "independent state-based business-task evidence (tau-bench-style)",
+      "source": "synthetic independent stateful suite (generate_ticketing_dataset.py v1.0.0, seed 20261219)"
+    }
+  },
   "totals": {
-    "all": 280,
+    "all": 320,
     "map_reduce": 56,
     "plan_execute": 56,
     "react": 56,
     "supervisor": 56,
-    "swarm": 56
+    "swarm": 56,
+    "ticketing": 40
   }
 }

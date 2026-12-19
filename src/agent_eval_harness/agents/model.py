@@ -143,6 +143,34 @@ def _understand_core(task: str, context: dict[str, Any] | None = None) -> TaskUn
     ctx = context or {}
     u = TaskUnderstanding(description=t[:80])
 
+    # --- ticket-queue family (stateful business suite, brief §11) ----------
+    # Tasks: "Open ticket T-101 with priority high under the key
+    # 'tickets.T-101', then close ticket T-102 under the key
+    # 'tickets.T-102'." — state-changing actions the store makes verifiable.
+    if re.search(r"\b[Oo]pen ticket \w+-\d+\b", t) or re.search(r"\bclose ticket \w+-\d+\b", t):
+        actions: list[Action] = []
+        for om in re.finditer(
+            r"(?:[Oo]pen ticket (\w+-\d+) with priority (\w+)|"
+            r"[Cc]lose ticket (\w+-\d+))(?:,? (?:and|then) )?",
+            t,
+        ):
+            if om.group(1):
+                actions.append(
+                    Action(
+                        "tool",
+                        "store_set",
+                        {"key": f"tickets.{om.group(1)}", "value": om.group(2)},
+                    )
+                )
+            elif om.group(3):
+                actions.append(
+                    Action("tool", "store_set", {"key": f"tickets.{om.group(3)}", "value": "closed"})
+                )
+        if actions:
+            u.actions = actions
+            u.compose = "all"
+            return u
+
     # --- map-reduce family -----------------------------------------------
     m = re.search(
         r"[Ff]or each of \{([^}]+)\}[, ]*(.+?), then (?:compute|report) "

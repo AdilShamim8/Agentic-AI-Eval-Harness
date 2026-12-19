@@ -133,12 +133,12 @@ tool executions. Live-LLM measurements (latency, cost, judge reliability):
 src/agent_eval_harness/   core/ agents/ harness/ runner/ evaluators/ metrics/
                           comparison/ regression/ reporting/ observability/
                           security/ registry/ cli/
-benchmarks/               versioned YAML benchmark registry (7 benchmarks)
-datasets/                 280 machine-verified golden cases (5 patterns × 56)
+benchmarks/               versioned YAML benchmark registry (8 benchmarks)
+datasets/                 320 machine-verified golden cases (5 × 56 + 40 stateful ticketing)
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    369 tests: unit/integration/e2e/security/failure-injection
+tests/                    380 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release
