@@ -53,7 +53,7 @@ def _fixture_repo(root: Path) -> None:
     _write(root / "evals" / "calibration" / "hand_labels.csv", f"case_id,label\n{rows}\n")
     _write(
         root / "pyproject.toml",
-        '[project]\nname = "x"\nrequires-python = ">=3.11"\ndependencies = ["PyYAML>=6.0"]\n'
+        '[project]\nname = "x"\nrequires-python = ">=3.11"\ndependencies = ["PyYAML>=6.0.4"]\n'
         'license = "MIT"\n\n[project.urls]\nHomepage = "https://example.com/x"\n',
     )
     _write(
@@ -193,7 +193,7 @@ def test_license_classifier_with_spdx_expression_is_detected(tmp_path):
     _write(
         tmp_path / "pyproject.toml",
         '[project]\nname = "x"\nrequires-python = ">=3.11"\nlicense = "MIT"\n'
-        'dependencies = ["PyYAML>=6.0"]\nclassifiers = ["License :: OSI Approved :: MIT License"]\n'
+        'dependencies = ["PyYAML>=6.0.4"]\nclassifiers = ["License :: OSI Approved :: MIT License"]\n'
         '\n[project.urls]\nHomepage = "https://example.com/x"\n',
     )
     report = build_claims_report(tmp_path, collect=False)
@@ -206,7 +206,7 @@ def test_missing_project_urls_is_detected(tmp_path):
     _write(
         tmp_path / "pyproject.toml",
         '[project]\nname = "x"\nrequires-python = ">=3.11"\nlicense = "MIT"\n'
-        'dependencies = ["PyYAML>=6.0"]\n',
+        'dependencies = ["PyYAML>=6.0.4"]\n',
     )
     report = build_claims_report(tmp_path, collect=False)
     failed = {c["id"] for c in report["claims"] if not c["ok"]}

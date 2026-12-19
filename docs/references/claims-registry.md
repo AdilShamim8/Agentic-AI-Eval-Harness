@@ -15,7 +15,7 @@ commit. 17 claims:
 | decisions | 20 decision records (alternative, reason, cost) |
 | baseline | main baseline carries run_id + author attribution + metrics |
 | hand_labels | 56 hand labels behind the judge calibration claim |
-| pyproject | single runtime dependency (PyYAML>=6.0); Python >=3.11 |
+| pyproject | single runtime dependency (PyYAML>=6.0.4); Python >=3.11 |
 | packaging_metadata | packaging metadata is installable: SPDX license expression with no superseded License:: classifiers (PEP 639, INC-12); [project.urls] present |
 | gates_fail_closed | gates fail closed: pass_on_insufficient=false, min 10 cases |
 | ci_wiring | CI wires quality + raw-tree + docker-smoke jobs and a blocking eval gate |
