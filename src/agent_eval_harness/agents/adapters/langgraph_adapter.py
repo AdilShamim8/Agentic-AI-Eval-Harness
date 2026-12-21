@@ -10,8 +10,9 @@ Integration contract (see docs/research/05-framework-eval-approaches.md):
   recursion_limit).
 - Message format tolerance: accepts objects with `.tool_calls` / `.content` or
   plain dicts with the same keys (a stub graph implementing this interface is
-  used by unit tests when langgraph is not installed — support status of a
-  real graph: Not measured yet).
+  used by unit tests when langgraph is not installed; real-graph execution
+  is tested in tests/integration/test_langgraph_real.py against an
+  installed langgraph — see docs/COMPATIBILITY_MATRIX.md).
 """
 
 from __future__ import annotations

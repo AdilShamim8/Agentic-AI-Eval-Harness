@@ -8,7 +8,9 @@ Integration contract:
   is partial — flagged `tool_visibility=partial` in run metadata (honest
   limitation, see docs/research/05).
 - Without crewai installed, construction raises InfraError with the install
-  hint; stub crews are used by unit tests (real-crew support: Not measured yet).
+  hint; stub crews are used by unit tests; real-crew execution is tested in
+  tests/integration/test_crewai_real.py against an installed crewai — see
+  docs/COMPATIBILITY_MATRIX.md).
 """
 
 from __future__ import annotations
