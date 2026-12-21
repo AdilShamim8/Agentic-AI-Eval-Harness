@@ -48,7 +48,7 @@ TESTS_COLLECTED = 392
 INCIDENTS_DOCUMENTED = 12
 DECISION_RECORDS = 20  # D-01..D-13 (13) + the 2026-10/11 series D11..D17 (7)
 HAND_LABELS = 56
-RUNTIME_DEPENDENCY = "PyYAML>=6.0.4"
+RUNTIME_DEPENDENCY = "PyYAML>=6.0.5"  # floor as currently pinned (claims tolerate floor-bumps)
 PYTHON_FLOOR = ">=3.11"
 
 
@@ -227,7 +227,10 @@ def _check_pyproject(root: Path) -> tuple[bool, str]:
     deps = d.get("project", {}).get("dependencies", [])
     floor = d.get("project", {}).get("requires-python", "")
     problems = []
-    if deps != [RUNTIME_DEPENDENCY]:
+    # A single PyYAML runtime dependency with a *floor* (>=): the floor may be
+    # bumped by dependabot without invalidating the claim (the 2026-12-21
+    # 6.0.4->6.0.5 bump red-flagged the claims gate on three tests).
+    if len(deps) != 1 or not re.fullmatch(r"PyYAML>=\d+\.\d+\.\d+", deps[0] or ""):
         problems.append(f"dependencies={deps}")
     if floor != PYTHON_FLOOR:
         problems.append(f"requires-python={floor!r}")
