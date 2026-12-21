@@ -141,7 +141,7 @@ datasets/                 320 machine-verified golden cases (5 × 56 + 40 statef
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    403 tests: unit/integration/e2e/security/failure-injection
+tests/                    412 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release
