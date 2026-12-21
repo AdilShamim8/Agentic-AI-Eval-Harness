@@ -1,5 +1,50 @@
 # Changelog
 
+## [Unreleased] — Day-2 autonomous mission (2026-12-21)
+
+### Real framework integrations (the headline change)
+
+All three framework adapters moved from **stub-tested** to **real-framework
+tested**, with deterministic controlled components (no LLM, no network, no
+credentials, no cost — live-provider execution remains opt-in and unmeasured):
+
+- **LangGraph 1.3.5** executes a compiled `StateGraph` through the harness
+  (turn-halt contract; tools through our ToolGateway; our loop caps enforce
+  tool_limit). Found+fixed a real adapter defect: node-keyed stream events
+  `{'model': {'messages': [...]}}` were invisible to `_messages_of` (stubs
+  only returned bare state dicts).
+- **OpenAI Agents SDK 0.28.0** (import name `agents`) executes a real Agent
+  via `Runner.run_sync` with a scripted `Model.get_response` and a
+  gateway-bridged `function_tool`. Found+fixed two real bugs: the adapter
+  imported `openai_agents` (never the real import name — the SDK could not
+  resolve even when installed) and tool-name resolution read fields
+  `ToolCallItem` does not expose (every run recorded the class-name fallback
+  `toolcallitem`).
+- **CrewAI 1.15.54** executes an Agent+Task+Crew (sequential) with a
+  deterministic `BaseLLM`; the adapter now actually emits the
+  `tool_visibility: partial` honesty metadata its docstring promised, with a
+  "do not treat tool_calls as exhaustive" note; `AgentRunOutcome` gains a
+  backwards-compatible `metadata` dict.
+
+See `docs/COMPATIBILITY_MATRIX.md` (new) and `docs/audits/DAY2_GAP_REGISTER.md` (new).
+
+### Other fixes verified this mission
+
+- **claims gate**: the dependabot PyYAML floor bump (6.0.4 -> 6.0.5) red-flagged
+  three tests — the claim now validates the invariant (one runtime dep,
+  PyYAML with a floor) instead of a literal string. 17/17 claims verified.
+- **pytest-bridge example**: broken for any pip-installed user (double plugin
+  registration aborting collection); now guarded. Example runs green.
+- **statistics cross-checked** against independent references (two
+  independent Wilson derivations including quadratic roots; exact-McNemar vs
+  binomial tail; bootstrap determinism/coverage/fail-closed), and the
+  kappa=1.0 calibration honesty contract is pinned by test (single-annotator
+  limitation + provenance caveat must remain).
+- **CLI**: all 15 documented commands verified by real execution, including
+  the fail-closed GATE INCOMPATIBLE refusal on incomparable evidence.
+- Tests: 392 (baseline, 3 red) -> **412 collected, 412 passed**.
+
+
 ## 0.3.0 — 2026-12-19 production-readiness upgrade + final audit
 
 The evaluation platform upgrade: independent state-based evaluation,
