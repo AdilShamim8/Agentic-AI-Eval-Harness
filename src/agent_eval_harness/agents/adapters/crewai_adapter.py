@@ -23,6 +23,13 @@ class CrewAIAdapter:
     id = "crewai"
     pattern = "crewai"
 
+    #: Crew-level kickoff() output exposes task outputs; tool usage is
+    #: visible ONLY for tools that report through CrewAI's own usage
+    #: tracking. Externally-managed tools (our gateway-bridged functions,
+    #: MCP servers, custom tool wrappers) are NOT individually visible in
+    #: the kickoff result — the adapter reports what it actually saw.
+    TOOL_VISIBILITY = "partial"
+
     def __init__(self, crew: Any, require_import: bool = True):
         self.crew = crew
         if require_import:
@@ -75,6 +82,16 @@ class CrewAIAdapter:
                 final_answer=final,
                 trajectory=traj,
                 security_flags=list(stats.get("security_flags", [])),
+                metadata={
+                    "tool_visibility": self.TOOL_VISIBILITY,
+                    "tool_visibility_note": (
+                        "crew kickoff() exposes task outputs; tool calls are "
+                        "individually visible only for tools CrewAI itself "
+                        "tracked (gateway-bridged/externally managed tools "
+                        "are not itemized) — do not treat the tool_calls "
+                        "list as exhaustive"
+                    ),
+                },
             )
         except Exception as exc:  # noqa: BLE001
             from agent_eval_harness.core.errors import classify_exception
