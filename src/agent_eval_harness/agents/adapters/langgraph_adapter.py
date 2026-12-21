@@ -125,10 +125,27 @@ class LangGraphAdapter:
 
     # -- helpers -----------------------------------------------------------
     def _messages_of(self, chunk: Any) -> list[Any]:
+        """Extract the message list from a stream event or state snapshot.
+
+        Real langgraph streams emit node-keyed updates: {'model': {'messages':
+        [...]}} (one dict per node per step); state snapshots and stub graphs
+        emit {'messages': [...]}. Both shapes are handled; a node-keyed event
+        with no inner state yields [] (found live 2026-12-21: the stub-only
+        tests never exercised the node-keyed shape, so the adapter silently
+        saw zero messages on every real-graph event).
+        """
         if isinstance(chunk, dict):
-            msgs = chunk.get(self.state_key) or chunk.get("messages") or []
-        else:
-            msgs = getattr(chunk, self.state_key, None) or getattr(chunk, "messages", [])
+            direct = chunk.get(self.state_key) or chunk.get("messages")
+            if isinstance(direct, list):
+                return list(direct)
+            # node-keyed update event: exactly one {node_name: state_delta}
+            for value in chunk.values():
+                if isinstance(value, dict):
+                    inner = value.get(self.state_key) or value.get("messages")
+                    if isinstance(inner, list):
+                        return list(inner)
+            return []
+        msgs = getattr(chunk, self.state_key, None) or getattr(chunk, "messages", [])
         return list(msgs) if isinstance(msgs, list) else []
 
     def _tool_calls_of(self, messages: list[Any]) -> list[tuple[str, dict]]:
