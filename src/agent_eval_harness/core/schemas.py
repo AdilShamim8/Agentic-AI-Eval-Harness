@@ -139,6 +139,9 @@ class AgentRunOutcome:
     retried_calls: int = 0
     recovered_from_fault: bool = False
     fault_injected: bool = False
+    #: adapter-reported execution metadata (e.g. CrewAI tool_visibility);
+    #: honesty signals about what the trajectory actually captured.
+    metadata: dict = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------

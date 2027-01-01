@@ -116,6 +116,9 @@ FAIL in 0.3s (`make demo`).
 scripted backend (`scripted-policy-v1`) — a reproducible simulation with real
 tool executions. Live-LLM measurements (latency, cost, judge reliability):
 *Not measured yet* (interfaces implemented; see `docs/final-report.md`).
+Framework adapters (LangGraph 1.3.5, OpenAI Agents SDK 0.28.0, CrewAI 1.15.54)
+are **real-framework tested** with deterministic controlled components —
+see [docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md).
 
 ## Handover artifacts (operate this without its author)
 
@@ -138,7 +141,7 @@ datasets/                 320 machine-verified golden cases (5 × 56 + 40 statef
 evals/                    runs/ baselines/ calibration/ results/
 prompts/                  versioned judge prompts
 configs/                  gates.yaml (regression thresholds), settings.yaml
-tests/                    392 tests: unit/integration/e2e/security/failure-injection
+tests/                    412 tests: unit/integration/e2e/security/failure-injection
 docs/                     fde/ research/ concepts/ security/ career/ journal
 docs/fde/                 the engagement record: brief → discovery → spec → bar
 scripts/                  dataset generator, experiments, demo, release

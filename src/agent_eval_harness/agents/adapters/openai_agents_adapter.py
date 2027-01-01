@@ -27,13 +27,17 @@ class OpenAIAgentsAdapter:
         self.agent_obj = agent_obj
         if runner_fn is None:
             try:
-                from openai_agents import Runner  # type: ignore
+                # PyPI package ``openai-agents``; import name is ``agents``
+                # (found live 2026-12-21: the previous ``openai_agents``
+                # import never exists in a real install, so the SDK could
+                # not resolve even when correctly installed).
+                from agents import Runner  # type: ignore
 
                 runner_fn = Runner.run_sync
             except ImportError as exc:  # pragma: no cover - depends on env
                 raise InfraError(
                     "openai-agents is not installed; `pip install openai-agents` "
-                    "or pass runner_fn explicitly (stub tests do)"
+                    "(import name: `agents`) or pass runner_fn explicitly"
                 ) from exc
         self.runner_fn = runner_fn
 
@@ -49,11 +53,20 @@ class OpenAIAgentsAdapter:
             for item in items:
                 kind = type(item).__name__.lower().replace("_", "")
                 if "toolcall" in kind and "output" not in kind:
-                    name = getattr(item, "name", "") or getattr(
-                        getattr(item, "tool_call", None), "name", kind
+                    # SDK 0.28.0 ToolCallItem: the function name lives in
+                    # tool_name / raw_item.name (found live 2026-12-21: the
+                    # old lookups never matched, so every real run recorded
+                    # the class-name fallback 'toolcallitem').
+                    raw = getattr(item, "raw_item", None)
+                    name = (
+                        getattr(item, "tool_name", None)
+                        or getattr(raw, "name", None)
+                        or getattr(item, "name", "")
+                        or getattr(getattr(item, "tool_call", None), "name", kind)
                     )
                     args = (
-                        getattr(item, "arguments", None)
+                        getattr(raw, "arguments", None)
+                        or getattr(item, "arguments", None)
                         or getattr(getattr(item, "tool_call", None), "arguments", {})
                         or {}
                     )
